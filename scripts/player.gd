@@ -43,6 +43,9 @@ var _bot_rolled := 0
 const FACE_HOLD := 0.35  # seconds the model keeps facing its throw direction
 const RIG_SCALE := 1.35
 const WALL_COST := 8.0
+const STUN_TIME := 0.15
+const STUN_ACCEL := 3.0
+const KNOCKBACK := 420.0
 const WALL_COOLDOWN := 0.6
 const WALL_DISTANCE := 52.0
 
@@ -50,6 +53,7 @@ var rig: NutcrackerRig
 var _face_dir := Vector2.DOWN
 var _face_hold := 0.0
 var _wall_cd := 0.0
+var _stun := 0.0
 var _bot_build_t := 5.0
 var _bot_build := false
 
@@ -90,6 +94,9 @@ func _physics_process(delta: float) -> void:
 	var input := _move_input()
 	var on_ice: bool = level.field.is_ice(position)
 	var accel := ICE_ACCEL if on_ice else GROUND_ACCEL
+	if _stun > 0.0:
+		accel = STUN_ACCEL
+	_stun -= delta
 	var top_speed := SPEED * (0.7 if _ball != null else 1.0)
 	vel = vel.lerp(input * top_speed, clampf(accel * delta, 0.0, 1.0))
 	position += vel * delta
@@ -256,7 +263,7 @@ func _throw(target: Vector2) -> void:
 	facing = signf(dir.x) if absf(dir.x) > 0.1 else facing
 	_face_dir = dir
 	_face_hold = FACE_HOLD
-	level.spawn_snowball(position + dir * 20, dir)
+	level.spawn_snowball(position + dir * 20, dir, position.distance_to(target))
 	Sfx.play("throw")
 
 
@@ -265,7 +272,9 @@ func hurt(from: Vector2) -> void:
 		return
 	hp -= 1
 	_invuln = INVULN_TIME
-	vel += (position - from).normalized() * 420.0
+	vel += (position - from).normalized() * KNOCKBACK
+	_stun = STUN_TIME
+	level.hitstop(0.08)
 	hp_changed.emit(hp)
 	Sfx.play("hurt", 0.02)
 	level.shake(8.0)

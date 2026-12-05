@@ -23,20 +23,25 @@ static func _burst_mesh() -> SphereMesh:
 
 ## One-shot burst at logic point `pos`, `height` metres above the ground. Frees itself.
 static func burst(parent: Node, pos: Vector2, color: Color, amount: int = 12, speed: float = 160.0, height: float = 0.6) -> void:
+	burst_at(parent, Stage.to3d(pos, height), color, amount, speed)
+
+
+## Same burst at a 3D position (menu / finale scenes have no logic coordinates).
+static func burst_at(parent: Node, pos: Vector3, color: Color, amount: int = 12, speed: float = 160.0, gravity: float = 11.0) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
 	var p := CPUParticles3D.new()
-	p.position = Stage.to3d(pos, height)
+	p.position = pos
 	p.mesh = _burst_mesh()
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.amount = maxi(amount, 2)
 	p.lifetime = 0.7
 	p.direction = Vector3.UP
-	p.spread = 75.0
+	p.spread = 75.0 if gravity > 5.0 else 180.0
 	p.initial_velocity_min = speed * Stage.U * 0.6
 	p.initial_velocity_max = speed * Stage.U * 1.4
-	p.gravity = Vector3(0, -11, 0)
+	p.gravity = Vector3(0, -gravity, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.5
 	var shrink := Curve.new()

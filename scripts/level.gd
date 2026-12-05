@@ -5,7 +5,7 @@ extends Node2D
 
 signal finished(win: bool, stats: Dictionary)
 
-enum Phase { INTRO, WAVES, KING, CROWN, DONE }
+enum Phase { INTRO, WAVES, BREATHER, KING, CROWN, DONE }
 
 const ARENA := Rect2(24, 72, 1232, 628)
 const SPAWNS := [Vector2(70, 130), Vector2(1210, 130), Vector2(70, 650), Vector2(1210, 650), Vector2(640, 100)]
@@ -14,6 +14,8 @@ const INTRO_TIME := 2.2
 const FADE_IN_TIME := 0.9
 const FINISH_DELAY := 1.6
 const SPAWN_CLEAR_RADIUS := 44.0
+const AIM_LOOKAHEAD_PX := 160.0
+const BREATHER_TIME := 2.5
 const AIM_HEIGHT := 0.9  # the mouse cursor aims at this height above the ground
 
 var level_num := 1
@@ -38,6 +40,7 @@ var _phase_t := 0.0
 var _wave := 0
 var _to_spawn := 0
 var _spawn_t := 0.0
+var _spawned_in_wave := 0
 var _elapsed := 0.0
 var _kills := 0
 var _hints_shown: Dictionary = {}
@@ -132,10 +135,13 @@ void fragment() {
 func _process(delta: float) -> void:
 	_update_hitstop(delta)
 	# frame the boss together with the player; otherwise look a bit ahead, where mice come from
-	var focus := player.position + Vector2(0, -40)
+	# look a little toward where the player aims; frame the boss together with the player
+	var aim: Vector2 = player._aim_point()
+	var focus := player.position + (aim - player.position).limit_length(AIM_LOOKAHEAD_PX) * 0.25 + Vector2(0, -30)
 	if king != null and is_instance_valid(king) and king.state != Mouse.State.FLEE:
 		focus = player.position.lerp(king.position, 0.4)
 	stage.follow(focus)
+	stage.set_reticle(aim, player.alive and _phase != Phase.DONE)
 	if _phase == Phase.DONE:
 		return
 	_elapsed += delta
@@ -156,8 +162,21 @@ func _process(delta: float) -> void:
 				if _wave + 1 < cfg["waves"].size():
 					_start_wave(_wave + 1)
 				else:
-					_spawn_king()
+					_start_breather()
+		Phase.BREATHER:
+			if _phase_t >= BREATHER_TIME:
+				_spawn_king()
 	hud.set_time(_elapsed)
+
+
+## A short calm before the boss: banner, rumble, fresh snow to restock.
+func _start_breather() -> void:
+	_phase = Phase.BREATHER
+	_phase_t = 0.0
+	hud.show_banner(Loc.t("king_coming"))
+	shake(3.0)
+	for i in 10:
+		field.add(Vector2(randf_range(arena.position.x + 60, arena.end.x - 60), randf_range(arena.position.y + 60, arena.end.y - 60)), 40.0, 0.7)
 
 
 func _start_wave(i: int) -> void:
@@ -165,6 +184,7 @@ func _start_wave(i: int) -> void:
 	_phase = Phase.WAVES
 	_phase_t = 0.0
 	_to_spawn = cfg["waves"][i]
+	_spawned_in_wave = 0
 	_spawn_t = 0.3
 	hud.show_banner(Loc.t("wave") % (i + 1))
 	_log("wave %d (%d mice)" % [i + 1, _to_spawn])
@@ -184,7 +204,10 @@ func _tick_spawning(delta: float) -> void:
 	m.max_hp = m.hp
 	m.speed = cfg["mouse_speed"] * randf_range(0.85, 1.15)
 	m.position = SPAWNS[randi() % SPAWNS.size()]
-	m.has_candle = randf() < float(cfg.get("candle", 0.0))
+	# teach before testing: the first wave brings exactly one candle mouse (the first one)
+	var candle_ratio := float(cfg.get("candle", 0.0))
+	m.has_candle = (_spawned_in_wave == 0) if (_wave == 0 and candle_ratio > 0.0) else randf() < candle_ratio
+	_spawned_in_wave += 1
 	m.defeated.connect(_on_mouse_defeated)
 	mice.append(m)
 	_entities.add_child(m)
@@ -250,6 +273,10 @@ func _finish(win: bool) -> void:
 	if _phase == Phase.DONE:
 		return
 	_phase = Phase.DONE
+	if win:
+		hitstop(0.15)
+		stage.zoom_punch()
+		shake(8.0)
 	var time_bonus := maxi(0, 240 - int(_elapsed)) * 2
 	var score := _kills * 10 + (150 + time_bonus + player.hp * 40 if win else 0)
 	var stats := {"score": score, "time": _elapsed, "kills": _kills, "level": level_num}
@@ -262,10 +289,11 @@ func _finish(win: bool) -> void:
 	t.start()
 
 
-func spawn_snowball(pos: Vector2, dir: Vector2) -> void:
+func spawn_snowball(pos: Vector2, dir: Vector2, distance: float = INF) -> void:
 	var b := Snowball.new()
 	b.level = self
 	b.dir = dir
+	b.set_range(distance)
 	b.position = pos
 	_entities.add_child(b)
 

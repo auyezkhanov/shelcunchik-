@@ -8,10 +8,12 @@ const DAMAGE := 1.0
 const START_H := 1.45  # leaves the hand at shoulder height
 const END_H := 0.45
 const ARC_H := 0.5
+const MIN_LIFETIME := 0.22
 
 var level
 var dir := Vector2.RIGHT
 var _life := LIFETIME
+var _lifetime := LIFETIME
 var _ball: MeshInstance3D
 
 
@@ -23,13 +25,19 @@ func _ready() -> void:
 	_sync()
 
 
+## Flight time so the ball comes down at the aimed point (within limits).
+func set_range(distance: float) -> void:
+	_lifetime = clampf(distance / SPEED, MIN_LIFETIME, LIFETIME)
+	_life = _lifetime
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(_ball):
 		_ball.queue_free()
 
 
 func _height() -> float:
-	var k := 1.0 - _life / LIFETIME
+	var k := 1.0 - _life / _lifetime
 	return lerpf(START_H, END_H, k) + sin(k * PI) * ARC_H
 
 

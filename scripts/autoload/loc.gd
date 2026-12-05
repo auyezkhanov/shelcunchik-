@@ -81,6 +81,30 @@ const S := {
 		"ru": "Ну и сугробы! Прямо как зимой в Караганде.",
 		"kk": "Мына үйінділер-ай! Қарағандының қысы сияқты.",
 		"en": "What drifts! Just like winter in Karaganda."},
+	"story_1": {
+		"ru": "Рождественская ночь. Мари получила в подарок Щелкунчика — деревянного солдатика, который колет орехи.",
+		"kk": "Рождество түні. Мари сыйлыққа Щелкунчикті алды — жаңғақ шағатын ағаш солдатты.",
+		"en": "Christmas Eve. Marie got a Nutcracker as a gift: a wooden soldier who cracks nuts."},
+	"story_2": {
+		"ru": "В полночь из-под пола вылезло мышиное войско. Мышиный король о семи коронах мстит за свою матушку Мышильду.",
+		"kk": "Түн ортасында еден астынан тышқан әскері шықты. Жеті тәжді Тышқан патша анасы Мышильда үшін кек алмақ.",
+		"en": "At midnight a mouse army crawled out from under the floor. The Mouse King of the seven crowns wants revenge for his mother, Dame Mouserinks."},
+	"story_3": {
+		"ru": "Механик Дроссельмейер оживил Щелкунчика. Сбей с короля все 7 корон в 7 краях Кукольного царства — и чары спадут! Снег — твоё оружие.",
+		"kk": "Механик Дроссельмейер Щелкунчикті тірілтті. Қуыршақ патшалығының 7 өлкесінде патшадан 7 тәжді түгел қағып түсір — сиқыр бұзылады! Қар — сенің қаруың.",
+		"en": "Drosselmeier the Mechanic brought the Nutcracker to life. Knock all 7 crowns off the King in the 7 lands of the Doll Kingdom to break the spell! Snow is your weapon."},
+	"king_coming": {"ru": "Земля дрожит... идёт Мышиный король!", "kk": "Жер сілкінеді... Тышқан патша келе жатыр!", "en": "The ground trembles... the Mouse King is coming!"},
+	"story_next": {"ru": "Далее", "kk": "Әрі қарай", "en": "Next"},
+	"story_skip": {"ru": "Пропустить", "kk": "Өткізу", "en": "Skip"},
+	"story_go": {"ru": "В бой!", "kk": "Шайқасқа!", "en": "To battle!"},
+	"finale_marie": {
+		"ru": "Мари: «Мой Щелкунчик — настоящий принц!»",
+		"kk": "Мари: «Менің Щелкунчигім — нағыз ханзада!»",
+		"en": "Marie: \"My Nutcracker is a real prince!\""},
+	"finale_thanks": {
+		"ru": "Спасибо, что играли! С Рождеством и Новым годом!",
+		"kk": "Ойнағаныңызға рахмет! Жаңа жылыңызбен!",
+		"en": "Thanks for playing! Merry Christmas and a Happy New Year!"},
 	"final": {
 		"ru": "Все семь корон! Чары разрушены — Щелкунчик снова принц.",
 		"kk": "Барлық жеті тәж! Сиқыр бұзылды — Щелкунчик қайтадан ханзада.",

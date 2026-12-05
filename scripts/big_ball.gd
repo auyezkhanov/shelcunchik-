@@ -77,7 +77,8 @@ func _physics_process(delta: float) -> void:
 			_hit.append(m)
 			var dmg := 1.0 + radius / 8.0
 			m.hit(dmg, vel.normalized())
-			level.shake(4.0)
+			level.shake(3.0 + 6.0 * radius / MAX_R)
+			level.hitstop(0.06)
 	if speed < 40.0 or not level.arena.grow(-radius).has_point(position):
 		_break()
 

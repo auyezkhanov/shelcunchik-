@@ -8,7 +8,11 @@ const FIELD_PX := Vector2(1280, 720)
 const SNOW_HEIGHT := 0.55
 const CAM_OFFSET := Vector3(0.0, 16.0, 10.5)
 const CAM_FOV := 42.0
-const CAM_FOLLOW := 4.0
+const CAM_FOLLOW := 6.0  # exponential smoothing rate (1/s)
+const SHAKE_MAX_M := 0.35
+const TRAUMA_DECAY := 1.5
+const TRAUMA_PER_SHAKE := 0.08  # legacy shake(amount) units -> trauma
+const ZOOM_PUNCH_FOV := 35.0
 ## The camera target stays inside this box (metres) so the view never leaves the arena much.
 const CAM_BOUNDS := Rect2(10.5, 5.5, 11.0, 6.5)
 
@@ -85,9 +89,12 @@ void fragment() {
 
 var camera: Camera3D
 var entities: Node3D
-var _shake := 0.0
+var _trauma := 0.0  # 0..1; shake strength is trauma squared
+var _shake_t := 0.0
+var _reticle: MeshInstance3D
 var _cam_target := Vector3(16, 0, 10)
 var _rng := RandomNumberGenerator.new()
+var _static_root: Node3D
 
 
 static func to3d(p: Vector2, h: float = 0.0) -> Vector3:
@@ -118,6 +125,7 @@ func build(cfg: Dictionary, field: SnowField, level_num: int, spawns: Array) -> 
 	follow(Vector2(640, 420), true)
 	entities = Node3D.new()
 	add_child(entities)
+	add_child(Quality.new())
 
 
 ## Smoothly keeps the camera on logic point `p` (the player).
@@ -125,20 +133,41 @@ func follow(p: Vector2, snap: bool = false) -> void:
 	var t := to3d(p)
 	t.x = clampf(t.x, CAM_BOUNDS.position.x, CAM_BOUNDS.end.x)
 	t.z = clampf(t.z, CAM_BOUNDS.position.y, CAM_BOUNDS.end.y)
-	var k := 1.0 if snap else clampf(get_process_delta_time() * CAM_FOLLOW, 0.0, 1.0)
+	var k := 1.0 if snap else 1.0 - exp(-CAM_FOLLOW * get_process_delta_time())
 	_cam_target = _cam_target.lerp(t, k)
 	camera.look_at_from_position(_cam_target + CAM_OFFSET, _cam_target)
 
 
 func _process(delta: float) -> void:
-	_shake = maxf(0.0, _shake - delta * 30.0)
-	if camera:
-		camera.h_offset = randf_range(-1, 1) * _shake * 0.025
-		camera.v_offset = randf_range(-1, 1) * _shake * 0.025
+	# real time, so shake keeps decaying and moving during hit-stop
+	var real_dt := delta / maxf(Engine.time_scale, 0.01)
+	_trauma = maxf(0.0, _trauma - TRAUMA_DECAY * real_dt)
+	_shake_t += real_dt
+	if camera == null:
+		return
+	var s := _trauma * _trauma * SHAKE_MAX_M
+	camera.h_offset = s * (sin(_shake_t * 31.0) * 0.6 + sin(_shake_t * 53.0) * 0.4)
+	camera.v_offset = s * (sin(_shake_t * 37.0) * 0.6 + sin(_shake_t * 47.0) * 0.4)
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	_trauma = clampf(maxf(_trauma, amount * TRAUMA_PER_SHAKE), 0.0, 1.0)
+
+
+## Quick zoom-in and back, for the biggest moments (crown pickup).
+func zoom_punch() -> void:
+	var tw := create_tween()
+	tw.tween_property(camera, "fov", ZOOM_PUNCH_FOV, 0.12).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(camera, "fov", CAM_FOV, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+## Ground ring where a throw will land; hidden when `visible_now` is false.
+func set_reticle(p: Vector2, visible_now: bool) -> void:
+	if _reticle == null:
+		_reticle = Models.add(self, Models.torus(0.28, 0.4), Models.glow(Color(1.0, 0.9, 0.55), 0.7), Vector3.ZERO, Vector3(1, 0.15, 1))
+	_reticle.visible = visible_now
+	_reticle.position = to3d(p, 0.45)
+	_reticle.rotation.y += get_process_delta_time() * 2.0
 
 
 ## Logic point under a screen position, on the horizontal plane at height h.
@@ -170,7 +199,7 @@ static func make_environment(ambient: Color) -> WorldEnvironment:
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.3
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.08, 0.1, 0.22)
+	env.fog_light_color = env.background_color
 	env.fog_density = 0.012
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -185,7 +214,7 @@ static func make_moon() -> DirectionalLight3D:
 	moon.shadow_enabled = true
 	moon.shadow_blur = 1.5
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	moon.directional_shadow_max_distance = 70.0
+	moon.directional_shadow_max_distance = 35.0
 	return moon
 
 
@@ -250,6 +279,7 @@ func _add_terrain(cfg: Dictionary, field: SnowField) -> void:
 	mi.position = Vector3(size.x / 2, 0, size.y / 2)
 	# displaced vertices leave the plane's flat AABB; keep it from being culled
 	mi.extra_cull_margin = 2.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	# snowy world around the field, as four slabs so it never pokes through the arena
 	var outer := Models.mat(Color(0.78, 0.83, 0.96), 0.85)
@@ -258,14 +288,18 @@ func _add_terrain(cfg: Dictionary, field: SnowField) -> void:
 			Rect2(-far, 0, far, size.y), Rect2(size.x, 0, far, size.y)]:
 		var slab := PlaneMesh.new()
 		slab.size = r.size
-		Models.add(self, slab, outer, Vector3(r.get_center().x, 0.0, r.get_center().y))
+		var sm := Models.add(self, slab, outer, Vector3(r.get_center().x, 0.0, r.get_center().y))
+		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _add_props(kind: String, spawns: Array) -> void:
+	# everything static goes under one root and is merged into a few meshes at the end
+	_static_root = Node3D.new()
+	add_child(_static_root)
 	for s in spawns:
 		var hole := Models.mouse_hole()
 		hole.position = to3d(s, 0.02)
-		add_child(hole)
+		_static_root.add_child(hole)
 	# candy-cane fence along the far edge and the sides
 	var size := FIELD_PX * U
 	var x := 0.4
@@ -289,6 +323,7 @@ func _add_props(kind: String, spawns: Array) -> void:
 		for i in 22:
 			var px: float = _rng.randf_range(-14, -1.2) if side < 0 else _rng.randf_range(size.x + 1.2, size.x + 14)
 			_place(_scenery(kind), Vector3(px, 0, _rng.randf_range(0, size.y + 6)))
+	Models.bake(_static_root)
 
 
 func _scenery(kind: String) -> Node3D:
@@ -299,4 +334,4 @@ func _place(n: Node3D, pos: Vector3) -> void:
 	n.position = pos
 	if n.rotation.y == 0.0:
 		n.rotation.y = _rng.randf_range(-0.4, 0.4)
-	add_child(n)
+	_static_root.add_child(n)

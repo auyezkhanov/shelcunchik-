@@ -116,6 +116,69 @@ static func add(parent: Node3D, mesh: Mesh, m: Material, pos: Vector3,
 	return mi
 
 
+## Merges every MeshInstance3D under `root` into one mesh per material, so hundreds of static
+## props cost a handful of draw calls instead of one each. The original nodes are freed.
+static func bake(root: Node3D) -> void:
+	var tools := {}
+	for c in root.get_children():
+		if c is Node3D:
+			_collect(c, (c as Node3D).transform, tools)
+	for c in root.get_children():
+		root.remove_child(c)
+		c.queue_free()
+	for m in tools:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (tools[m] as SurfaceTool).commit()
+		mi.material_override = m
+		root.add_child(mi)
+
+
+static func _collect(n: Node3D, xf: Transform3D, tools: Dictionary) -> void:
+	if n is MeshInstance3D and n.visible:
+		var mi := n as MeshInstance3D
+		var m: Material = mi.material_override
+		if not tools.has(m):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[m] = st
+		for s in mi.mesh.get_surface_count():
+			(tools[m] as SurfaceTool).append_from(mi.mesh, s, xf)
+	for c in n.get_children():
+		if c is Node3D:
+			_collect(c, xf * (c as Node3D).transform, tools)
+
+
+static var _glow_tex: GradientTexture2D
+
+## A soft additive light pool on the ground: looks like a small lamp without costing a real light.
+static func ground_glow(c: Color, radius: float) -> MeshInstance3D:
+	if _glow_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		_glow_tex = GradientTexture2D.new()
+		_glow_tex.gradient = g
+		_glow_tex.fill = GradientTexture2D.FILL_RADIAL
+		_glow_tex.fill_from = Vector2(0.5, 0.5)
+		_glow_tex.fill_to = Vector2(1.0, 0.5)
+		_glow_tex.width = 64
+		_glow_tex.height = 64
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = _glow_tex
+	m.albedo_color = c
+	m.no_depth_test = false
+	var q := PlaneMesh.new()
+	q.size = Vector2(radius * 2, radius * 2)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 # ---------- shared pieces ----------
 
 static func gold() -> StandardMaterial3D:
@@ -159,6 +222,26 @@ static func lantern() -> Node3D:
 	light.light_energy = 1.6
 	light.omni_range = 7.5
 	root.add_child(light)
+	return root
+
+
+## Marie, a little girl in a festive dress (finale only).
+static func marie() -> Node3D:
+	var root := Node3D.new()
+	var dress := char_mat(Color(0.95, 0.55, 0.68), 0.5)
+	var skin := char_mat(Color(0.99, 0.85, 0.72), 0.6)
+	var hair := char_mat(Color(0.55, 0.32, 0.16), 0.7)
+	add(root, cyl(0.16, 0.5, 0.9, 20), dress, Vector3(0, 0.55, 0))
+	add(root, torus(0.42, 0.52), char_mat(Color(1, 1, 1), 0.6), Vector3(0, 0.12, 0), Vector3(1, 0.5, 1))
+	add(root, cyl(0.15, 0.17, 0.35, 14), dress, Vector3(0, 1.15, 0))
+	for sx in [-1, 1]:
+		add(root, cyl(0.05, 0.06, 0.45, 8), skin, Vector3(sx * 0.21, 1.05, 0.05), Vector3.ONE, Vector3(0.2, 0, sx * 0.25))
+	add(root, sphere(0.24), skin, Vector3(0, 1.52, 0))
+	add(root, sphere(0.26), hair, Vector3(0, 1.58, -0.06), Vector3(1, 0.95, 0.95))
+	for sx in [-1, 1]:
+		add(root, sphere(0.1), hair, Vector3(sx * 0.24, 1.4, -0.06), Vector3(0.8, 1.6, 0.8))
+		add(root, sphere(0.035), char_mat(Color(0.1, 0.08, 0.12), 0.2), Vector3(sx * 0.08, 1.55, 0.22))
+	add(root, sphere(0.06), char_mat(Color(0.9, 0.15, 0.3), 0.3), Vector3(0.18, 1.78, -0.02), Vector3(1.6, 0.8, 0.8))
 	return root
 
 

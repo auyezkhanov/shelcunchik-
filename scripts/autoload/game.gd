@@ -8,6 +8,7 @@ var lang: String = "ru"
 var unlocked: int = 1
 var best: Dictionary = {}  # "1" -> best score
 var current_level: int = 1
+var seen_intro := false
 
 
 var font_ui: FontVariation
@@ -82,7 +83,7 @@ func save() -> void:
 	if f == null:
 		push_warning("Cannot write save: %s" % FileAccess.get_open_error())
 		return
-	f.store_string(JSON.stringify({"lang": lang, "unlocked": unlocked, "best": best}))
+	f.store_string(JSON.stringify({"lang": lang, "unlocked": unlocked, "best": best, "seen_intro": seen_intro}))
 
 
 func _load() -> void:
@@ -100,3 +101,4 @@ func _load() -> void:
 	unlocked = clampi(int(data.get("unlocked", 1)), 1, LEVEL_COUNT)
 	var b = data.get("best", {})
 	best = b if typeof(b) == TYPE_DICTIONARY else {}
+	seen_intro = data.get("seen_intro", false) == true

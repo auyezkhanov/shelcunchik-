@@ -10,11 +10,13 @@ var _tail: Array[Node3D] = []
 var _crowns: Node3D
 var _crown_count := -1
 var _flame: Node3D
-var _candle_light: OmniLight3D
+var _candle_light: MeshInstance3D
 var _dash: MeshInstance3D
 var _t := randf() * 10.0
 var _punch := 0.0
 var _king := false
+var _flash_mat: StandardMaterial3D
+var _flash_on := false
 
 
 func _init(king: bool = false, candle: bool = false) -> void:
@@ -60,12 +62,10 @@ func _init(king: bool = false, candle: bool = false) -> void:
 		b.add_child(holder)
 		Models.add(holder, Models.cyl(0.05, 0.05, 0.32, 10), Models.char_mat(Color(0.98, 0.95, 0.86), 0.5), Vector3(0, 0.16, 0))
 		_flame = Models.add(holder, Models.sphere(0.06), Models.glow(Color(1.0, 0.8, 0.35)), Vector3(0, 0.38, 0), Vector3(1, 1.7, 1))
-		_candle_light = OmniLight3D.new()
-		_candle_light.position = Vector3(0, 0.45, 0)
-		_candle_light.light_color = Color(1.0, 0.6, 0.25)
-		_candle_light.light_energy = 1.4
-		_candle_light.omni_range = 3.2
-		holder.add_child(_candle_light)
+		# a warm pool of light on the snow; a real OmniLight per candle mouse is too costly on the web
+		_candle_light = Models.ground_glow(Color(1.0, 0.55, 0.2, 0.55), 1.3)
+		_candle_light.position = Vector3(0.25, 0.04, 0.35)
+		add_child(_candle_light)
 
 
 func set_crowns(n: int) -> void:
@@ -87,8 +87,24 @@ func punch() -> void:
 
 
 ## dash_dir: non-zero while the king is winding up a charge (shown as a red line).
-func animate(delta: float, speed: float, dash_dir: Vector3 = Vector3.ZERO) -> void:
+func _set_flash(amount: float) -> void:
+	if _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_mat.albedo_color = Color(1, 1, 1, amount * 0.85)
+	var on := amount > 0.02
+	if on == _flash_on:
+		return
+	_flash_on = on
+	for c in _body.get_children():
+		if c is MeshInstance3D:
+			c.material_overlay = _flash_mat if on else null
+
+
+func animate(delta: float, speed: float, dash_dir: Vector3 = Vector3.ZERO, flash: float = 0.0) -> void:
 	_t += delta
+	_set_flash(flash)
 	_punch = maxf(0.0, _punch - delta * 5.0)
 	var hop := absf(sin(_t * 12.0)) * 0.1 * speed
 	if dash_dir != Vector3.ZERO:
@@ -104,7 +120,7 @@ func animate(delta: float, speed: float, dash_dir: Vector3 = Vector3.ZERO) -> vo
 	if _flame:
 		var f := 1.0 + sin(_t * 23.0) * 0.12 + sin(_t * 37.0) * 0.08
 		_flame.scale = Vector3(f, 1.7 * f, f)
-		_candle_light.light_energy = 1.2 * f
+		_candle_light.scale = Vector3.ONE * (0.92 + 0.08 * f)
 	if _dash:
 		_dash.visible = dash_dir != Vector3.ZERO
 		if _dash.visible:

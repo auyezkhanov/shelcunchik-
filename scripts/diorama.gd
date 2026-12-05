@@ -7,6 +7,8 @@ const CAM_POS := Vector3(0, 2.4, 9.0)
 const CAM_LOOK := Vector3(0, 1.5, 0)
 
 var crowns := 7
+## Finale mode: the prince and Marie, no Mouse King, fireworks overhead.
+var finale := false
 var _nut: NutcrackerRig
 var _king: MouseRig
 var _cam: Camera3D
@@ -23,16 +25,19 @@ func _ready() -> void:
 	var ground := PlaneMesh.new()
 	ground.size = Vector2(120, 120)
 	Models.add(self, ground, Models.mat(Color(0.66, 0.72, 0.88), 0.85), Vector3.ZERO)
+	var scenery := Node3D.new()
+	add_child(scenery)
 	var mound := Models.mat(Color(0.74, 0.79, 0.94), 0.85)
 	for i in 14:
 		var p := Vector3(_rng.randf_range(-12, 12), 0, _rng.randf_range(-14, 3))
-		Models.add(self, Models.sphere(1.0), mound, p, Vector3(_rng.randf_range(1.0, 2.6), _rng.randf_range(0.25, 0.6), _rng.randf_range(1.0, 2.0)))
+		Models.add(scenery, Models.sphere(1.0), mound, p, Vector3(_rng.randf_range(1.0, 2.6), _rng.randf_range(0.25, 0.6), _rng.randf_range(1.0, 2.0)))
 	for i in 28:
 		var kind: String = ["fir", "fir", "lollipop", "candy", "orange"][_rng.randi() % 5]
 		var prop := Models.prop(kind, _rng)
 		var x := _rng.randf_range(-16, 16)
 		prop.position = Vector3(x, 0, _rng.randf_range(-18, -3.5) - (0.0 if absf(x) > 5.0 else 2.0))
-		add_child(prop)
+		scenery.add_child(prop)
+	Models.bake(scenery)
 	for x in [-6.5, 6.5]:
 		var l := Models.lantern()
 		l.position = Vector3(x, 0, -1.5)
@@ -43,11 +48,21 @@ func _ready() -> void:
 	_nut.rotation.y = 0.75
 	_nut.scale = Vector3.ONE * 1.15
 	add_child(_nut)
-	_king = MouseRig.new(true, false)
-	_king.position = Vector3(4.4, 0, -0.2)
-	_king.rotation.y = -0.85
-	add_child(_king)
-	_king.set_crowns(crowns)
+	if finale:
+		_nut.position = Vector3(-1.3, 0, 1.2)
+		_nut.rotation.y = 0.5
+		_nut.become_prince()
+		var marie := Models.marie()
+		marie.position = Vector3(1.3, 0, 1.2)
+		marie.rotation.y = -0.6
+		marie.scale = Vector3.ONE * 1.15
+		add_child(marie)
+	else:
+		_king = MouseRig.new(true, false)
+		_king.position = Vector3(4.4, 0, -0.2)
+		_king.rotation.y = -0.85
+		add_child(_king)
+		_king.set_crowns(crowns)
 	var warm := OmniLight3D.new()
 	warm.position = Vector3(0, 3.0, 3.0)
 	warm.light_color = Color(1.0, 0.8, 0.6)
@@ -59,6 +74,7 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.look_at_from_position(CAM_POS, CAM_LOOK)
 	_cam.make_current()
+	add_child(Quality.new())
 
 
 func _process(delta: float) -> void:
@@ -68,7 +84,15 @@ func _process(delta: float) -> void:
 		_next_throw = _rng.randf_range(2.5, 4.5)
 		_throw = 1.0
 	_throw = maxf(0.0, _throw - delta * 3.0)
+	if finale:
+		_throw = 0.0
+		if _next_throw > 2.0:
+			_next_throw = _rng.randf_range(0.4, 1.0)
+			var colors := [Color(1.0, 0.8, 0.3), Color(1.0, 0.35, 0.5), Color(0.5, 0.8, 1.0), Color(0.6, 1.0, 0.6)]
+			var at := Vector3(_rng.randf_range(-7, 7), _rng.randf_range(6, 9), _rng.randf_range(-8, -4))
+			Fx.burst_at(self, at, colors[_rng.randi() % colors.size()], 40, 260.0, 1.5)
 	_nut.animate(delta, 0.0, _throw)
-	_king.animate(delta, 0.25 + 0.25 * sin(_t * 0.7))
+	if _king:
+		_king.animate(delta, 0.25 + 0.25 * sin(_t * 0.7))
 	var sway := Vector3(sin(_t * 0.23) * 0.5, sin(_t * 0.31) * 0.12, 0)
 	_cam.look_at_from_position(CAM_POS + sway, CAM_LOOK)

@@ -16,6 +16,7 @@ var crowns_left := 7  # king only: crowns still on his heads
 var vel := Vector2.ZERO
 var state := State.CHASE
 var _flash := 0.0
+var _stun := 0.0
 var _t := 0.0
 var _wobble := randf() * TAU
 var _dash_timer := 3.0
@@ -26,6 +27,10 @@ var has_candle := false
 
 const MELT_RADIUS := 26.0
 const CHEW_DPS_MUL := SnowWall.CHEW_DPS
+const STUN_TIME := 0.2
+const KNOCK_MOUSE := 300.0
+const KNOCK_KING := 140.0
+const STUN_GRIP := 2.5
 const MELT_RATE := 1.4
 
 
@@ -59,7 +64,7 @@ func _sync_rig(delta: float) -> void:
 	if is_king:
 		rig.set_crowns(crowns_left)
 	var dash := Vector3(_dash_dir.x, 0, _dash_dir.y) if state == State.WINDUP else Vector3.ZERO
-	rig.animate(delta, clampf(vel.length() / 120.0, 0.0, 1.0), dash)
+	rig.animate(delta, clampf(vel.length() / 120.0, 0.0, 1.0), dash, _flash)
 
 
 func setup_king(king_hp: float, crowns: int) -> void:
@@ -74,6 +79,7 @@ func setup_king(king_hp: float, crowns: int) -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_flash = maxf(0.0, _flash - delta * 6.0)
+	_stun = maxf(0.0, _stun - delta)
 	var player = level.player
 	if state == State.FLEE:
 		_flee(delta)
@@ -116,6 +122,8 @@ func _chase(delta: float, player) -> void:
 	var side := to.orthogonal() * sin(_t * 3.0 + _wobble) * 0.45
 	var desired := (to + side).normalized() * speed
 	var grip := 1.0 if level.field.is_ice(position) else 6.0  # mice slide on ice
+	if _stun > 0.0:
+		grip = minf(grip, STUN_GRIP)  # let the knockback read
 	vel = vel.lerp(desired, clampf(grip * delta, 0.0, 1.0))
 
 
@@ -159,8 +167,11 @@ func hit(damage: float, dir: Vector2) -> void:
 		return
 	hp -= damage
 	_flash = 1.0
+	_stun = STUN_TIME
 	rig.punch()
-	vel += dir * (120.0 if is_king else 260.0)
+	vel += dir * (KNOCK_KING if is_king else KNOCK_MOUSE)
+	if hp > 0.0:
+		level.hitstop(0.03)
 	if hp <= 0.0:
 		_on_defeated()
 		return
@@ -176,6 +187,7 @@ func _on_defeated() -> void:
 		crowns_left -= 1
 		Sfx.play("roar", 0.0)
 		level.shake(10.0)
+		level.hitstop(0.12)
 		var line := Loc.t("king_flee_last") if crowns_left <= 0 else Loc.t("king_flee") % crowns_left
 		level.say(self, line)
 		defeated.emit(self)

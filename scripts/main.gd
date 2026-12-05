@@ -54,7 +54,11 @@ func show_menu() -> void:
 	box.add_child(_heavy(_text(Loc.t("subtitle"), 40, GOLD)))
 	box.add_child(_spacer(26))
 	var play := _button(Loc.t("play"), 30)
-	play.pressed.connect(func(): start_level(clampi(Game.unlocked, 1, Game.LEVEL_COUNT)))
+	play.pressed.connect(func():
+		if Game.seen_intro:
+			start_level(clampi(Game.unlocked, 1, Game.LEVEL_COUNT))
+		else:
+			show_story())
 	box.add_child(play)
 	var levels_row := HBoxContainer.new()
 	levels_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -104,19 +108,20 @@ func _on_level_finished(win: bool, stats: Dictionary) -> void:
 func show_result(win: bool, stats: Dictionary) -> void:
 	var n: int = stats["level"]
 	_clear()
-	var root := _backdrop()
+	var all_done := win and n >= Game.LEVEL_COUNT
+	var root := _backdrop(all_done)
 	_screen = root
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(660, 0)
 	box.add_theme_constant_override("separation", 12)
 	_center(root).add_child(box)
-	var all_done := win and n >= Game.LEVEL_COUNT
 	box.add_child(_heavy(_text(Loc.t("victory") if win else Loc.t("defeat"), 60, GOLD if win else Color(1, 0.6, 0.6))))
 	box.add_child(_text(Loc.t("level_%d" % n), 26, Color(1, 1, 1)))
 	if all_done:
-		var fin := _text(Loc.t("final"), 24, Color(1, 1, 1))
-		fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(fin)
+		for key in ["final", "finale_marie", "finale_thanks"]:
+			var fin := _text(Loc.t(key), 24, GOLD if key == "finale_thanks" else Color(1, 1, 1))
+			fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(fin)
 	box.add_child(_spacer(10))
 	box.add_child(_text("%s: %d" % [Loc.t("score"), stats["score"]], 30, Color(1, 1, 1)))
 	box.add_child(_text("%s: %d:%02d   ·   %s: %d" % [Loc.t("time"), int(stats["time"]) / 60, int(stats["time"]) % 60, Loc.t("mice"), stats["kills"]], 22, Color(0.8, 0.85, 1.0)))
@@ -136,6 +141,48 @@ func show_result(win: bool, stats: Dictionary) -> void:
 		rb.grab_focus()
 	if win:
 		Sfx.play("crown", 0.0)
+
+
+# ---------- story ----------
+
+const STORY_CARDS := ["story_1", "story_2", "story_3"]
+
+
+## Intro cards before the first level: who, what happened, and the 7-crown goal.
+func show_story(card: int = 0) -> void:
+	_clear()
+	var root := _backdrop()
+	_screen = root
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(760, 0)
+	box.add_theme_constant_override("separation", 18)
+	_center(root).add_child(box)
+	box.add_child(_heavy(_text("%d / %d" % [card + 1, STORY_CARDS.size()], 28, GOLD)))
+	var text := _text(Loc.t(STORY_CARDS[card]), 30, Color(1, 1, 1))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.modulate.a = 0.0
+	box.add_child(text)
+	text.create_tween().tween_property(text, "modulate:a", 1.0, 0.5)
+	box.add_child(_spacer(16))
+	var last := card + 1 >= STORY_CARDS.size()
+	var next := _button(Loc.t("story_go") if last else Loc.t("story_next"), 28)
+	next.pressed.connect(func():
+		if last:
+			_finish_story()
+		else:
+			show_story(card + 1))
+	box.add_child(next)
+	if not last:
+		var skip := _button(Loc.t("story_skip"), 20)
+		skip.pressed.connect(_finish_story)
+		box.add_child(skip)
+	next.grab_focus()
+
+
+func _finish_story() -> void:
+	Game.seen_intro = true
+	Game.save()
+	start_level(1)
 
 
 func _toggle_pause() -> void:
@@ -176,9 +223,10 @@ func _center(parent: Control) -> CenterContainer:
 	return c
 
 
-func _backdrop() -> Control:
+func _backdrop(finale: bool = false) -> Control:
 	var diorama := Diorama.new()
 	diorama.crowns = Game.LEVEL_COUNT + 1 - Game.unlocked
+	diorama.finale = finale
 	add_child(diorama)
 	var layer := CanvasLayer.new()
 	add_child(layer)
