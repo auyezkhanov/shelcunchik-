@@ -57,6 +57,7 @@ const S := {
 	"king_flee": {"ru": "Корон ещё %d! Я вернусь!", "kk": "Әлі %d тәж менде! Мен қайтамын!", "en": "I still have %d crowns! I'll be back!"},
 	"king_flee_last": {"ru": "Нет... моя последняя корона!", "kk": "Жоқ... соңғы тәжім!", "en": "No... my last crown!"},
 	"nut_shout": {"ru": "За Мари!", "kk": "Мари үшін!", "en": "For Marie!"},
+	"chapter": {"ru": "Корона %d из %d", "kk": "%d / %d тәж", "en": "Crown %d of %d"},
 	"wave": {"ru": "Волна %d", "kk": "%d-толқын", "en": "Wave %d"},
 	"king": {"ru": "Мышиный король", "kk": "Тышқан патша", "en": "The Mouse King"},
 	"victory": {"ru": "Корона добыта!", "kk": "Тәж алынды!", "en": "Crown won!"},

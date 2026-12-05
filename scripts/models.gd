@@ -282,6 +282,46 @@ static func marie() -> Node3D:
 	return root
 
 
+## Godfather Drosselmeier, the clockmaker (a bust, for the mentor portrait): yellow coat,
+## a black patch over his right eye and, as in Hoffmann, a wig of spun glass.
+static func drosselmeyer() -> Node3D:
+	var root := Node3D.new()
+	var coat := char_mat(Color(0.86, 0.62, 0.16), 0.32)
+	var skin := char_mat(Color(0.98, 0.8, 0.66), 0.45)
+	var glass := char_mat(Color(0.9, 0.95, 1.0), 0.08, 0.0, 0.08)
+	var black := char_mat(Color(0.04, 0.04, 0.06), 0.2)
+	var white := char_mat(Color(0.97, 0.97, 0.98), 0.4)
+	add(root, cyl(0.36, 0.62, 0.7, 28), coat, Vector3(0, 0.95, 0))
+	add(root, sphere(0.24), coat, Vector3(-0.42, 1.18, 0), Vector3(1, 0.7, 1))
+	add(root, sphere(0.24), coat, Vector3(0.42, 1.18, 0), Vector3(1, 0.7, 1))
+	add(root, prism(Vector3(0.3, 0.3, 0.1)), white, Vector3(0, 1.2, 0.36), Vector3.ONE, Vector3(0, 0, PI))
+	add(root, sphere(0.06), gold(), Vector3(0, 1.02, 0.5))
+	add(root, cyl(0.13, 0.15, 0.2, 16), skin, Vector3(0, 1.35, 0))
+	add(root, sphere(0.33), skin, Vector3(0, 1.66, 0.02), Vector3(0.95, 1.05, 0.95))
+	# the glass wig: glossy curls around the back and sides, a smooth crown on top
+	add(root, sphere(0.34), glass, Vector3(0, 1.8, -0.06), Vector3(1.02, 0.78, 1.0))
+	for i in 7:
+		var a := lerpf(-2.2, 2.2, i / 6.0)
+		add(root, sphere(0.14), glass, Vector3(sin(a) * 0.33, 1.6 - absf(a) * 0.04, cos(a) * -0.3 + 0.02))
+	for sx in [-1, 1]:
+		add(root, sphere(0.12), glass, Vector3(sx * 0.37, 1.58, -0.04))
+		add(root, sphere(0.1), glass, Vector3(sx * 0.35, 1.45, -0.06))
+	# face: one bright eye under a bushy brow, a black patch over the other
+	add(root, sphere(0.075), white, Vector3(0.12, 1.7, 0.29), Vector3(1, 1, 0.5))
+	add(root, sphere(0.045), black, Vector3(0.125, 1.7, 0.325), Vector3(1, 1, 0.5))
+	add(root, sphere(0.015), white, Vector3(0.14, 1.715, 0.345))
+	add(root, box(Vector3(0.16, 0.05, 0.06)), white, Vector3(0.12, 1.8, 0.29), Vector3.ONE, Vector3(0, 0, 0.18))
+	add(root, cyl(0.1, 0.1, 0.03, 20), black, Vector3(-0.12, 1.71, 0.3), Vector3(1, 1, 1), Vector3(PI / 2 - 0.15, 0, 0))
+	add(root, box(Vector3(0.68, 0.025, 0.025)), black, Vector3(0.0, 1.79, 0.22), Vector3.ONE, Vector3(0, 0.0, -0.35))
+	add(root, sphere(0.085), skin, Vector3(0, 1.6, 0.34), Vector3(0.9, 1.1, 1.0))
+	add(root, sphere(0.07), char_mat(Color(1.0, 0.55, 0.55), 0.5), Vector3(0.2, 1.58, 0.25), Vector3(1, 0.7, 0.4))
+	add(root, sphere(0.07), char_mat(Color(1.0, 0.55, 0.55), 0.5), Vector3(-0.2, 1.58, 0.25), Vector3(1, 0.7, 0.4))
+	add(root, sphere(0.1), white, Vector3(-0.08, 1.5, 0.3), Vector3(1.1, 0.45, 0.6), Vector3(0, 0, 0.35))
+	add(root, sphere(0.1), white, Vector3(0.08, 1.5, 0.3), Vector3(1.1, 0.45, 0.6), Vector3(0, 0, -0.35))
+	add(root, box(Vector3(0.12, 0.025, 0.02)), char_mat(Color(0.45, 0.15, 0.15), 0.4), Vector3(0.02, 1.43, 0.31), Vector3.ONE, Vector3(0, 0, 0.12))
+	return root
+
+
 ## Easter egg: a signpost pointing home to Karaganda.
 static func karaganda_sign() -> Node3D:
 	var root := Node3D.new()

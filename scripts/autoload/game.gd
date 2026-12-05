@@ -29,6 +29,7 @@ func _ready() -> void:
 	_setup_input()
 	_load()
 	_setup_fonts()
+	add_child(Icons.new())  # renders the 3D UI icons once, in the background
 	AudioServer.set_bus_mute(0, muted)  # Master; Sfx may not be in the tree yet
 	touch_mode = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	# dev: preview the touch layout on desktop (a real mouse will not switch it off)
