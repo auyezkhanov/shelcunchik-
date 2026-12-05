@@ -65,13 +65,19 @@ func show_menu() -> void:
 	levels_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	levels_row.add_theme_constant_override("separation", 8)
 	for i in range(1, Game.LEVEL_COUNT + 1):
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 2)
 		var b := _button(str(i), 22)
-		b.custom_minimum_size = Vector2(56, 48)
+		b.custom_minimum_size = Vector2(64, 52)
 		b.disabled = i > Game.unlocked
 		b.tooltip_text = Loc.t("level_%d" % i)
 		var n := i
 		b.pressed.connect(func(): start_level(n))
-		levels_row.add_child(b)
+		cell.add_child(b)
+		# the level's best score under its button
+		var best_score := Game.best_for(i)
+		cell.add_child(_text(str(best_score) if best_score > 0 else "·", 15, GOLD if best_score > 0 else Color(1, 1, 1, 0.35)))
+		levels_row.add_child(cell)
 	box.add_child(levels_row)
 	var lang := _button("%s: %s" % [Loc.t("lang"), Loc.LANG_NAMES[Game.lang]], 22)
 	lang.pressed.connect(func():
@@ -114,11 +120,14 @@ func start_level(n: int) -> void:
 
 func _on_level_finished(win: bool, stats: Dictionary) -> void:
 	if win:
-		Game.complete_level(stats["level"], stats["score"])
+		stats["record"] = Game.complete_level(stats["level"], stats["score"])
 	show_result(win, stats)
-	if OS.get_cmdline_user_args().has("--autoplay") and stats["level"] < Game.LEVEL_COUNT:
-		var next: int = stats["level"] + (1 if win else 0)
-		get_tree().create_timer(1.0).timeout.connect(func(): start_level(next))
+	if OS.get_cmdline_user_args().has("--autoplay"):
+		# bot test run: go on to the next level; quit when done (exit 1 if the bot lost)
+		if win and stats["level"] < Game.LEVEL_COUNT:
+			get_tree().create_timer(1.0).timeout.connect(func(): start_level(stats["level"] + 1))
+		else:
+			get_tree().create_timer(0.5).timeout.connect(func(): get_tree().quit(0 if win else 1))
 
 
 func show_result(win: bool, stats: Dictionary) -> void:
@@ -140,6 +149,20 @@ func show_result(win: bool, stats: Dictionary) -> void:
 			box.add_child(fin)
 	box.add_child(_spacer(10))
 	box.add_child(_text("%s: %d" % [Loc.t("score"), stats["score"]], 30, Color(1, 1, 1)))
+	if stats.get("record", false):
+		var rec := _heavy(_text(Loc.t("new_record"), 26, GOLD))
+		box.add_child(rec)
+		rec.pivot_offset = Vector2(330, 18)
+		var pulse := func():
+			var tw := rec.create_tween().set_loops(3)
+			tw.tween_property(rec, "scale", Vector2.ONE * 1.12, 0.25).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(rec, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
+		if rec.is_inside_tree():
+			pulse.call()
+		else:
+			rec.ready.connect(pulse)
+	elif Game.best_for(n) > 0:
+		box.add_child(_text("%s: %d" % [Loc.t("level_best"), Game.best_for(n)], 20, GOLD))
 	box.add_child(_text("%s: %d:%02d   ·   %s: %d" % [Loc.t("time"), int(stats["time"]) / 60, int(stats["time"]) % 60, Loc.t("mice"), stats["kills"]], 22, Color(0.8, 0.85, 1.0)))
 	box.add_child(_spacer(16))
 	if win and n < Game.LEVEL_COUNT:

@@ -145,6 +145,8 @@ const S := {
 		"ru": "Кнопка со стеной — построй снежную стену перед собой! Мыши упрутся и будут её грызть.",
 		"kk": "Қабырға батырмасы — алдыңа қар қабырғасын тұрғыз! Тышқандар оған тіреліп кеміреді.",
 		"en": "The wall button builds a snow wall in front of you! Mice get stuck chewing it."},
+	"new_record": {"ru": "Новый рекорд!", "kk": "Жаңа рекорд!", "en": "New record!"},
+	"level_best": {"ru": "Рекорд уровня", "kk": "Деңгей рекорды", "en": "Level best"},
 	"sound_on": {"ru": "Звук: вкл", "kk": "Дыбыс: қосулы", "en": "Sound: on"},
 	"sound_off": {"ru": "Звук: выкл", "kk": "Дыбыс: өшірулі", "en": "Sound: off"},
 	"fullscreen": {"ru": "На весь экран", "kk": "Толық экран", "en": "Fullscreen"},

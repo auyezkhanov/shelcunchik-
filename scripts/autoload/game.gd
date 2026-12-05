@@ -13,6 +13,8 @@ var muted := false
 ## On-screen stick and buttons instead of mouse aiming. Turns on with the first touch and
 ## off again when a real mouse moves, so touchscreen laptops keep working with the mouse.
 var touch_mode := false
+## Tests switch this off so they never overwrite the player's save file.
+var persist := true
 
 signal touch_mode_changed(on: bool)
 
@@ -95,12 +97,19 @@ func _add_keys(action: String, keys: Array) -> void:
 		InputMap.action_add_event(action, ev)
 
 
-func complete_level(level: int, score: int) -> void:
+## Records a win. Returns true when `score` beats the level's previous best.
+func complete_level(level: int, score: int) -> bool:
 	var key := str(level)
-	if score > int(best.get(key, 0)):
+	var record := score > best_for(level)
+	if record:
 		best[key] = score
 	unlocked = clampi(maxi(unlocked, level + 1), 1, LEVEL_COUNT)
 	save()
+	return record
+
+
+func best_for(level: int) -> int:
+	return int(best.get(str(level), 0))
 
 
 func total_best() -> int:
@@ -111,7 +120,7 @@ func total_best() -> int:
 
 
 func save() -> void:
-	if OS.get_cmdline_user_args().has("--autoplay"):
+	if not persist or OS.get_cmdline_user_args().has("--autoplay"):
 		return  # never touch the player's real progress during bot test runs
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
