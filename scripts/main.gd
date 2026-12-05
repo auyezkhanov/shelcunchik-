@@ -96,6 +96,9 @@ func _on_level_finished(win: bool, stats: Dictionary) -> void:
 	if win:
 		Game.complete_level(stats["level"], stats["score"])
 	show_result(win, stats)
+	if OS.get_cmdline_user_args().has("--autoplay") and stats["level"] < Game.LEVEL_COUNT:
+		var next: int = stats["level"] + (1 if win else 0)
+		get_tree().create_timer(1.0).timeout.connect(func(): start_level(next))
 
 
 func show_result(win: bool, stats: Dictionary) -> void:
@@ -200,7 +203,7 @@ func _backdrop() -> Control:
 	root.add_child(snow)
 	var hills := Polygon2D.new()
 	hills.color = Color(0.85, 0.9, 1.0, 0.12)
-	hills.polygon = PackedVector2Array([Vector2(-200, 720), Vector2(-200, 600), Vector2(200, 560), Vector2(600, 610), Vector2(1000, 570), Vector2(1480, 620), Vector2(1480, 720)])
+	hills.polygon = PackedVector2Array([Vector2(-1200, 720), Vector2(-1200, 590), Vector2(-500, 610), Vector2(200, 560), Vector2(600, 610), Vector2(1000, 570), Vector2(1700, 615), Vector2(2500, 580), Vector2(2500, 720)])
 	root.add_child(hills)
 	# keep the layer alive with the root: freeing root's parent layer when the screen changes
 	root.tree_exiting.connect(layer.queue_free)

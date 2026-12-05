@@ -135,11 +135,13 @@ func say(who: Node2D, text: String) -> void:
 	_place_bubble(l, who)
 
 
-func _place_bubble(l: Label, who: Node2D) -> void:
-	if is_instance_valid(who):
-		var p := who.get_global_transform_with_canvas().origin
-		var h := 120.0 if (who is Mouse and who.is_king) else 100.0
-		l.position = p + Vector2(-210, -h - 30)
+func _place_bubble(l: Label, who) -> void:
+	# `who` may already be freed (the king runs off-screen), so keep it untyped and check.
+	if not is_instance_valid(who):
+		return
+	var p: Vector2 = who.get_global_transform_with_canvas().origin
+	var h := 120.0 if (who is Mouse and who.is_king) else 100.0
+	l.position = p + Vector2(-210, -h - 30)
 
 
 func on_snow(v: float, m: float) -> void:

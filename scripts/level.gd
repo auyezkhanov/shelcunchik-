@@ -19,6 +19,8 @@ var player: Player
 var mice: Array = []
 var fx_layer: Node2D
 var hud: Hud
+var crown_node: Node2D = null
+var autoplay := OS.get_cmdline_user_args().has("--autoplay")
 
 var _entities: Node2D
 var _camera: Camera2D
@@ -166,6 +168,7 @@ func _start_wave(i: int) -> void:
 	_to_spawn = cfg["waves"][i]
 	_spawn_t = 0.3
 	hud.show_banner(Loc.t("wave") % (i + 1))
+	_log("wave %d (%d mice)" % [i + 1, _to_spawn])
 
 
 func _tick_spawning(delta: float) -> void:
@@ -202,6 +205,7 @@ func _spawn_king() -> void:
 	hud.show_banner(Loc.t("king"))
 	hint("hint_king")
 	say(k, Loc.t("king_intro"))
+	_log("king spawned, hp %.0f" % k.hp)
 
 
 func _on_mouse_defeated(m: Mouse) -> void:
@@ -220,7 +224,9 @@ func _on_king_defeated(k: Mouse) -> void:
 	c.position = clamp_to_arena(k.position + Vector2(0, 30), 40.0)
 	c.picked.connect(_on_crown_picked)
 	_entities.add_child(c)
+	crown_node = c
 	hint("hint_crown")
+	_log("king defeated, crown dropped")
 
 
 func _on_crown_picked() -> void:
@@ -240,6 +246,7 @@ func _finish(win: bool) -> void:
 	var time_bonus := maxi(0, 240 - int(_elapsed)) * 2
 	var score := _kills * 10 + (150 + time_bonus + player.hp * 40 if win else 0)
 	var stats := {"score": score, "time": _elapsed, "kills": _kills, "level": level_num}
+	_log("finished win=%s score=%d time=%.1fs kills=%d hp=%d balls_rolled=%d" % [win, score, _elapsed, _kills, player.hp, player._bot_rolled])
 	get_tree().create_timer(1.6).timeout.connect(func(): finished.emit(win, stats))
 
 
@@ -280,6 +287,11 @@ func hint(key: String) -> void:
 func hint_once(key: String) -> void:
 	if not _hints_shown.has(key):
 		hint(key)
+
+
+func _log(msg: String) -> void:
+	if autoplay:
+		print("[autoplay L%d %.1fs] %s" % [level_num, _elapsed, msg])
 
 
 func say(who: Node2D, text: String) -> void:

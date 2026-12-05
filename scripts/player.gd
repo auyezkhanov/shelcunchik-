@@ -30,6 +30,14 @@ var _empty_warned := false
 var _throw_anim := 0.0
 var _ball: BigBall = null
 var _roll_dir := Vector2.RIGHT
+# Dev-only autopilot (run with `-- --autoplay`) used to smoke-test whole levels.
+var _bot := OS.get_cmdline_user_args().has("--autoplay")
+var _bot_move := Vector2.ZERO
+var _bot_aim := Vector2.ZERO
+var _bot_fire := false
+var _bot_roll := false
+var _bot_roll_t := 4.0
+var _bot_rolled := 0
 
 
 func _ready() -> void:
@@ -44,7 +52,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not alive:
 		return
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if _bot:
+		_bot_think(delta)
+	var input := _move_input()
 	var on_ice: bool = level.field.is_ice(position)
 	var accel := ICE_ACCEL if on_ice else GROUND_ACCEL
 	var top_speed := SPEED * (0.7 if _ball != null else 1.0)
@@ -59,13 +69,83 @@ func _physics_process(delta: float) -> void:
 	_invuln -= delta
 	_throw_anim = maxf(0.0, _throw_anim - delta * 5.0)
 	_update_ball(input, delta)
-	if _ball == null and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _cooldown <= 0.0:
-		_throw(get_global_mouse_position())
+	if _ball == null and _fire_held() and _cooldown <= 0.0:
+		_throw(_aim_point())
 	queue_redraw()
 
 
+func _move_input() -> Vector2:
+	return _bot_move if _bot else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+
+
+func _aim_point() -> Vector2:
+	return _bot_aim if _bot else get_global_mouse_position()
+
+
+func _fire_held() -> bool:
+	return _bot_fire if _bot else Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+func _roll_held() -> bool:
+	return _bot_roll if _bot else Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+
+
+func _bot_think(delta: float) -> void:
+	var target = null
+	var best := INF
+	for m in level.mice:
+		if is_instance_valid(m) and position.distance_to(m.position) < best:
+			best = position.distance_to(m.position)
+			target = m
+	_bot_fire = false
+	if level.crown_node != null and is_instance_valid(level.crown_node):
+		_bot_move = (level.crown_node.position - position).normalized()
+		_bot_roll = false
+		return
+	var to_snow := _best_snow_dir()
+	if target == null:
+		_bot_move = to_snow
+		return
+	var away: Vector2 = (position - target.position).normalized()
+	var strafe := away.orthogonal()
+	if best < 200.0:
+		_bot_move = (away + strafe * 0.6).normalized()
+	elif best > 320.0:
+		_bot_move = (-away + to_snow).normalized()
+	else:
+		_bot_move = (strafe + to_snow * (1.0 if snow < 12.0 else 0.3)).normalized()
+	_bot_aim = target.position + target.vel * 0.25 + Vector2(0, -12)
+	_bot_fire = best < 480.0
+	_bot_roll_t -= delta
+	if _bot_roll:
+		_bot_move = (-away).normalized()
+		_bot_aim = target.position
+		if _bot_roll_t <= 0.0:
+			_bot_roll = false
+			_bot_roll_t = 6.0
+			_bot_rolled += 1
+	elif _bot_roll_t <= 0.0 and best > 260.0:
+		_bot_roll = true
+		_bot_roll_t = 1.2
+
+
+func _best_snow_dir() -> Vector2:
+	var best_dir := Vector2.ZERO
+	var best_v := -1.0
+	for i in 8:
+		var d := Vector2.RIGHT.rotated(TAU * i / 8.0)
+		var p := position + d * 90.0
+		if not level.arena.grow(-30).has_point(p):
+			continue
+		var v: float = level.field.snow_at(p)
+		if v > best_v:
+			best_v = v
+			best_dir = d
+	return best_dir
+
+
 func _update_ball(input: Vector2, delta: float) -> void:
-	var holding := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var holding := _roll_held()
 	if holding and _ball == null:
 		_ball = level.spawn_big_ball(position + Vector2(facing * 30, 6))
 		_roll_dir = Vector2(facing, 0)
@@ -79,7 +159,7 @@ func _update_ball(input: Vector2, delta: float) -> void:
 	if holding:
 		_ball.push(position + _roll_dir * (_ball.radius + 18.0) + Vector2(0, 6), delta)
 	else:
-		var dir := (get_global_mouse_position() - _ball.position).normalized()
+		var dir := (_aim_point() - _ball.position).normalized()
 		_ball.launch(dir if dir != Vector2.ZERO else _roll_dir)
 		_ball = null
 		_throw_anim = 1.0

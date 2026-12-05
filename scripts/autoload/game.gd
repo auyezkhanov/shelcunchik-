@@ -49,6 +49,8 @@ func total_best() -> int:
 
 
 func save() -> void:
+	if OS.get_cmdline_user_args().has("--autoplay"):
+		return  # never touch the player's real progress during bot test runs
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		push_warning("Cannot write save: %s" % FileAccess.get_open_error())
