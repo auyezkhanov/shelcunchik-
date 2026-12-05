@@ -20,7 +20,14 @@ const TERRAIN_SHADER := preload("res://shaders/terrain.gdshader")
 const VALLEY_SHADER := preload("res://shaders/valley.gdshader")
 const GRADE_SHADER := preload("res://shaders/grade.gdshader")
 const SKY_SHADER := preload("res://shaders/sky.gdshader")
-const HORIZON := Color(0.13, 0.17, 0.32)
+## The mood of a scene: sky, key light (the moon, or a low sun), ambient and haze. A level
+## overrides any of these with its own "look" (see Levels); the menu uses them as they are.
+const BASE_LOOK := {
+	"top": Color(0.015, 0.03, 0.11), "horizon": Color(0.2, 0.3, 0.6),
+	"key": Color(1.0, 0.93, 0.84), "key_energy": 0.95, "key_rot": Vector3(-50, -38, 0),
+	"ambient": Color(0.42, 0.55, 1.0), "ambient_energy": 0.36,
+	"fog": Color(0.2, 0.27, 0.5), "aurora": Color(0.15, 0.9, 0.55),
+}
 ## Height of the snow bank along the arena border, where the valley slopes begin.
 const BANK_H := 0.55
 const VALLEY_FAR := 110.0
@@ -58,13 +65,14 @@ static func dev_off(part: String) -> bool:
 
 func build(cfg: Dictionary, field: SnowField, level_num: int, spawns: Array) -> void:
 	_rng.seed = level_num * 7919
-	var we := make_environment(cfg.get("ambient", Color(0.5, 0.56, 0.85)))
+	var look := look_of(cfg)
+	var we := make_environment(look)
 	if dev_off("sky"):
 		we.environment.background_mode = Environment.BG_COLOR
 	if dev_off("glow"):
 		we.environment.glow_enabled = false
 	add_child(we)
-	_add_lights()
+	_add_lights(look)
 	if dev_off("shadows"):
 		for c in get_children():
 			if c is DirectionalLight3D:
@@ -141,29 +149,38 @@ func screen_pos(p: Vector2, h: float) -> Vector2:
 
 # ---------- shared builders (also used by the menu diorama) ----------
 
-static func make_environment(ambient: Color) -> WorldEnvironment:
+static func look_of(cfg: Dictionary) -> Dictionary:
+	var look := BASE_LOOK.duplicate()
+	look.merge(cfg.get("look", {}), true)
+	return look
+
+
+static func make_environment(look: Dictionary = BASE_LOOK) -> WorldEnvironment:
 	var env := Environment.new()
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = SKY_SHADER
+	sky_mat.set_shader_parameter("top_color", look["top"])
+	sky_mat.set_shader_parameter("horizon_color", look["horizon"])
+	sky_mat.set_shader_parameter("aurora_color", look["aurora"])
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.background_color = HORIZON
+	env.background_color = look["fog"]
 	# reflections of an animated sky would re-render it every frame; snow does not need them
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = ambient
-	env.ambient_light_energy = 0.2
+	env.ambient_light_color = look["ambient"]
+	env.ambient_light_energy = look["ambient_energy"]
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.88
+	env.tonemap_exposure = 0.74
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.3
 	env.fog_enabled = true
-	env.fog_light_color = HORIZON
+	env.fog_light_color = look["fog"]
 	env.fog_density = 0.012
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -184,11 +201,11 @@ static func make_grade() -> CanvasLayer:
 	return layer
 
 
-static func make_moon() -> DirectionalLight3D:
+static func make_moon(look: Dictionary = BASE_LOOK) -> DirectionalLight3D:
 	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-34, -38, 0)
-	moon.light_color = Color(0.66, 0.76, 1.0)
-	moon.light_energy = 1.0
+	moon.rotation_degrees = look["key_rot"]
+	moon.light_color = look["key"]
+	moon.light_energy = look["key_energy"]
 	moon.shadow_enabled = true
 	moon.shadow_blur = 1.5
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -227,8 +244,8 @@ static func make_snowfall(center: Vector3, extents: Vector3) -> CPUParticles3D:
 
 # ---------- level pieces ----------
 
-func _add_lights() -> void:
-	add_child(make_moon())
+func _add_lights(look: Dictionary) -> void:
+	add_child(make_moon(look))
 	# warm lanterns just outside the arena corners
 	for p in [Vector2(-40, 40), Vector2(1320, 40), Vector2(-40, 735), Vector2(1320, 735)]:
 		var l := Kit.lantern()

@@ -110,6 +110,111 @@ static func prism(s: Vector3) -> PrismMesh:
 	return _meshes[key]
 
 
+static func capsule(r: float, h: float) -> CapsuleMesh:
+	var key := "k%.3f|%.3f" % [r, h]
+	if not _meshes.has(key):
+		var m := CapsuleMesh.new()
+		m.radius = r
+		m.height = h
+		m.radial_segments = 14
+		m.rings = 5
+		_meshes[key] = m
+	return _meshes[key]
+
+
+## A lathe-turned shape, like a real wooden toy part: `pts` is the profile as
+## (radius, height) from the bottom up, spun around the Y axis with smooth normals.
+## Repeat a point to get a hard edge there; start or end at radius 0 to close the shape.
+static func lathe(pts: Array, segs: int = 20) -> ArrayMesh:
+	var key := "l%d|%s" % [segs, pts]
+	if _meshes.has(key):
+		return _meshes[key]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := pts.size()
+	for i in n:
+		var here: Vector2 = pts[i]
+		var prev: Vector2 = pts[i - 1] if i > 0 and pts[i - 1] != here else here
+		var next: Vector2 = pts[i + 1] if i < n - 1 and pts[i + 1] != here else here
+		var t := next - prev
+		if t.length() < 0.00001:
+			t = Vector2(0, 1)
+		var out := Vector2(t.y, -t.x).normalized()
+		for j in segs + 1:
+			var a := TAU * j / segs
+			st.set_normal(Vector3(cos(a) * out.x, out.y, sin(a) * out.x))
+			st.add_vertex(Vector3(cos(a) * here.x, here.y, sin(a) * here.x))
+	for i in n - 1:
+		if pts[i] == pts[i + 1]:
+			continue
+		for j in segs:
+			var a := i * (segs + 1) + j
+			var b := a + segs + 1
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(b)
+			st.add_index(a + 1)
+			st.add_index(b + 1)
+			st.add_index(b)
+	var mesh := st.commit()
+	_meshes[key] = mesh
+	return mesh
+
+
+## A box with rounded edges and corners (radius `r`): sanded wood instead of a sharp crate.
+static func rbox(size: Vector3, r: float, seg: int = 3) -> ArrayMesh:
+	var key := "r%s|%.3f|%d" % [size, r, seg]
+	if _meshes.has(key):
+		return _meshes[key]
+	var half := size * 0.5
+	r = minf(r, minf(half.x, minf(half.y, half.z)) - 0.0005)
+	var inner := half - Vector3(r, r, r)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [normal axis, its sign, u axis, v axis] with u x v pointing out of the face
+	var faces := [[0, 1.0, 1, 2], [0, -1.0, 2, 1], [1, 1.0, 2, 0], [1, -1.0, 0, 2], [2, 1.0, 0, 1], [2, -1.0, 1, 0]]
+	var per := (seg + 1) * 2
+	var base := 0
+	for f in faces:
+		var w: int = f[0]
+		var u: int = f[2]
+		var v: int = f[3]
+		var cu := _rbox_coords(half[u], inner[u], seg)
+		var cv := _rbox_coords(half[v], inner[v], seg)
+		for j in per:
+			for i in per:
+				var p := Vector3.ZERO
+				p[w] = f[1] * half[w]
+				p[u] = cu[i]
+				p[v] = cv[j]
+				var core := p.clamp(-inner, inner)
+				var nrm := (p - core).normalized()
+				st.set_normal(nrm)
+				st.add_vertex(core + nrm * r)
+		for j in per - 1:
+			for i in per - 1:
+				var a := base + j * per + i
+				st.add_index(a)
+				st.add_index(a + per)
+				st.add_index(a + 1)
+				st.add_index(a + 1)
+				st.add_index(a + per)
+				st.add_index(a + per + 1)
+		base += per * per
+	var mesh := st.commit()
+	_meshes[key] = mesh
+	return mesh
+
+
+static func _rbox_coords(h: float, inner: float, seg: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for k in seg + 1:
+		out.append(-h + (h - inner) * k / seg)
+	for k in seg + 1:
+		out.append(inner + (h - inner) * k / seg)
+	return out
+
+
 static func add(parent: Node3D, mesh: Mesh, m: Material, pos: Vector3,
 		scl: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -159,6 +264,105 @@ static func bake_direct(node: Node3D, skip: Array = []) -> void:
 		mi.mesh = (tools[m] as SurfaceTool).commit()
 		mi.material_override = m
 		node.add_child(mi)
+
+
+static var _toy_meshes: Dictionary = {}
+static var _toy_mat: ShaderMaterial
+
+
+## The one material every toy-baked mesh shares (the paint is stored per vertex).
+static func toy_baked_mat() -> ShaderMaterial:
+	if _toy_mat == null:
+		_toy_mat = ShaderMaterial.new()
+		_toy_mat.shader = TOY_SHADER
+		_toy_mat.set_shader_parameter("baked", true)
+	return _toy_mat
+
+
+static func toy_has(key: String) -> bool:
+	return _toy_meshes.has(key)
+
+
+## Merges the direct MeshInstance3D children of `node` into ONE mesh with ONE material,
+## whatever their paints: each vertex carries its own colour, gloss and glow. A character
+## part is then a single draw call. With a `key` the mesh is built once and reused by every
+## later copy (check toy_has(key) first and skip building the pieces).
+static func bake_toy(node: Node3D, key: String = "", deep: bool = false) -> MeshInstance3D:
+	var mesh: ArrayMesh = _toy_meshes.get(key)
+	if mesh == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var count := [0]
+		var used: Array[Node] = []
+		for c in node.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).visible:
+				_toy_append(c, (c as MeshInstance3D).transform, st, count)
+				used.append(c)
+			elif deep and c is Node3D:
+				_toy_append_tree(c, (c as Node3D).transform, st, count)
+				used.append(c)
+		for c in used:
+			node.remove_child(c)
+			c.free()
+		mesh = st.commit()
+		if key != "":
+			_toy_meshes[key] = mesh
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = toy_baked_mat()
+	node.add_child(mi)
+	return mi
+
+
+static func _toy_append_tree(n: Node3D, xf: Transform3D, st: SurfaceTool, count: Array) -> void:
+	if n is MeshInstance3D and n.visible:
+		_toy_append(n, xf, st, count)
+	for c in n.get_children():
+		if c is Node3D:
+			_toy_append_tree(c, xf * (c as Node3D).transform, st, count)
+
+
+static func _toy_append(mi: MeshInstance3D, xf: Transform3D, st: SurfaceTool, count: Array) -> void:
+	# a mesh that is already toy-baked (a crown, say) keeps the paint its vertices carry
+	var rebake := mi.material_override == _toy_mat and _toy_mat != null
+	var paint := [Color.WHITE, 0.5, 0.0, 0.0] if rebake else _toy_paint(mi.material_override)
+	var normal_xf := xf.basis.inverse().transposed()
+	for s in mi.mesh.get_surface_count():
+		var arrays := mi.mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var base: int = count[0]
+		for i in verts.size():
+			if rebake:
+				st.set_color(arrays[Mesh.ARRAY_COLOR][i])
+				st.set_uv(arrays[Mesh.ARRAY_TEX_UV][i])
+				st.set_uv2(arrays[Mesh.ARRAY_TEX_UV2][i])
+			else:
+				st.set_color(paint[0])
+				st.set_uv(Vector2(paint[1], paint[2]))
+				st.set_uv2(Vector2(paint[3], 0.0))
+			st.set_normal((normal_xf * normals[i]).normalized())
+			st.add_vertex(xf * verts[i])
+		var indices = arrays[Mesh.ARRAY_INDEX]
+		if indices == null or indices.size() == 0:
+			for i in verts.size():
+				st.add_index(base + i)
+		else:
+			for i in indices:
+				st.add_index(base + i)
+		count[0] = base + verts.size()
+
+
+## [albedo, roughness, metallic, emission] of a char_mat() or mat() material.
+static func _toy_paint(m: Material) -> Array:
+	if m is ShaderMaterial:
+		var sm := m as ShaderMaterial
+		var a: Vector3 = sm.get_shader_parameter("albedo")
+		return [Color(a.x, a.y, a.z), sm.get_shader_parameter("roughness"), sm.get_shader_parameter("metallic"), sm.get_shader_parameter("emission")]
+	if m is StandardMaterial3D:
+		var bm := m as StandardMaterial3D
+		return [bm.albedo_color, bm.roughness, bm.metallic, bm.emission_energy_multiplier if bm.emission_enabled else 0.0]
+	return [Color.WHITE, 0.5, 0.0, 0.0]
 
 
 static func _collect(n: Node3D, xf: Transform3D, tools: Dictionary) -> void:
@@ -247,17 +451,26 @@ static func gold() -> Material:
 	return char_mat(Color(1.0, 0.76, 0.26), 0.25, 0.85, 0.12)
 
 
+## A royal crown: gold band set with gems, five points tipped with pearls, and two gold
+## arches over a red velvet cap. One baked mesh, shared by every crown in the game.
 static func crown(k: float = 1.0) -> Node3D:
 	var root := Node3D.new()
-	var g := gold()
-	add(root, cyl(0.26, 0.24, 0.16, 20), g, Vector3(0, 0.08, 0))
-	for i in 5:
-		var a := TAU * i / 5.0
-		var p := Vector3(sin(a) * 0.235, 0.25, cos(a) * 0.235)
-		add(root, cyl(0.0, 0.075, 0.2, 8), g, p)
-		add(root, sphere(0.035), mat(Color(1, 0.95, 0.75), 0.2, 0.0, 2.0), p + Vector3(0, 0.12, 0))
-	add(root, sphere(0.06), mat(Color(0.95, 0.1, 0.3), 0.15, 0.0, 1.2), Vector3(0, 0.09, 0.25))
-	bake(root)
+	if not toy_has("crown"):
+		var g := gold()
+		add(root, lathe([Vector2(0.225, 0.0), Vector2(0.262, 0.015), Vector2(0.27, 0.13), Vector2(0.25, 0.16), Vector2(0.22, 0.15)], 24), g, Vector3.ZERO)
+		add(root, sphere(0.23), char_mat(Color(0.72, 0.05, 0.16), 0.65), Vector3(0, 0.17, 0), Vector3(1, 0.62, 1))
+		var gems := [Color(0.95, 0.1, 0.25), Color(0.15, 0.45, 1.0), Color(0.2, 0.85, 0.4)]
+		for i in 5:
+			var a := TAU * i / 5.0
+			var out := Vector3(sin(a), 0, cos(a))
+			add(root, cyl(0.0, 0.07, 0.2, 8), g, out * 0.24 + Vector3(0, 0.25, 0))
+			add(root, sphere(0.04), mat(Color(1, 0.96, 0.85), 0.15, 0.0, 1.6), out * 0.24 + Vector3(0, 0.37, 0))
+			var b := TAU * (i + 0.5) / 5.0
+			add(root, sphere(0.042), mat(gems[i % 3], 0.1, 0.0, 1.3), Vector3(sin(b) * 0.265, 0.075, cos(b) * 0.265))
+		for yaw in [0.0, PI / 2.0]:
+			add(root, torus(0.185, 0.22), g, Vector3(0, 0.2, 0), Vector3(1, 1.0, 1), Vector3(PI / 2.0, yaw, 0))
+		add(root, sphere(0.06), g, Vector3(0, 0.44, 0))
+	bake_toy(root, "crown")
 	root.scale = Vector3.ONE * k
 	return root
 

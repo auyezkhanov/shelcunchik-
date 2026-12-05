@@ -13,6 +13,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Sfx.start_music()
 	var args := OS.get_cmdline_user_args()
+	if args.has("--showcase"):  # dev: model studio for close-up captures
+		add_child(Showcase.new())
+		return
 	var idx := args.find("--level")
 	if idx >= 0 and idx + 1 < args.size():
 		start_level(int(args[idx + 1]))

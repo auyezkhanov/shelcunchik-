@@ -23,7 +23,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 2026
-	add_child(Stage.make_environment(Color(0.55, 0.6, 0.9)))
+	add_child(Stage.make_environment())
 	add_child(Stage.make_moon())
 	# the valley shader with a flat floor where the characters stand, hills behind
 	var ground := PlaneMesh.new()

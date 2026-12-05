@@ -24,7 +24,7 @@ var _crashes := 0
 var _over := false
 var _noise := FastNoiseLite.new()
 var _row := 0
-var _flake_mat: StandardMaterial3D
+var _spray_t := 0.0
 
 
 func prepare_field(field: SnowField) -> void:
@@ -45,10 +45,14 @@ func setup_player(p: Player) -> void:
 	p.position = Vector2(640, 600)
 	p.pose_speed = 0.0
 	level.player_bounds = LANE
-	var sled := Kit.piece("sled", 0.75)
-	sled.rotation.y = PI
-	sled.position = Vector3(0, -0.02, 0.1)
-	p.rig.add_child(sled)
+	p.rig.add_child(_sled(1.0))
+
+
+## A wooden sled to ride on, sized for a rig `k` times the Nutcracker's.
+func _sled(k: float) -> Node3D:
+	var sled := Kit.piece("sled-long", 1.05 * k)
+	sled.position = Vector3(0, 0.0, -0.05)
+	return sled
 
 
 func intro_hint() -> String:
@@ -62,12 +66,24 @@ func camera_focus() -> Variant:
 func start() -> void:
 	level.hud.show_banner(Loc.t("sled_go"))
 	Sfx.play("dash", 0.0)
-	_flake_mat = StandardMaterial3D.new()
-	_flake_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flake_mat.albedo_color = Color(0.8, 0.93, 1.0)
-	_flake_mat.emission_enabled = true
-	_flake_mat.emission = Color(0.6, 0.85, 1.0)
-	_flake_mat.emission_energy_multiplier = 3.5
+	# wind-blown snow streaking down the slope: the feeling of speed
+	var wind := CPUParticles3D.new()
+	wind.position = Vector3(16, 0.7, -1.0)
+	wind.amount = 46
+	wind.lifetime = 1.3
+	wind.preprocess = 1.3
+	wind.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	wind.emission_box_extents = Vector3(17, 0.3, 1.0)
+	wind.direction = Vector3(0, 0, 1)
+	wind.spread = 2.0
+	wind.gravity = Vector3.ZERO
+	wind.initial_velocity_min = 13.0
+	wind.initial_velocity_max = 19.0
+	var streak := BoxMesh.new()
+	streak.size = Vector3(0.035, 0.01, 1.5)
+	streak.material = Models.glow(Color(1, 1, 1), 0.45)
+	wind.mesh = streak
+	level.stage.add_child(wind)
 
 
 func tick(delta: float) -> void:
@@ -81,6 +97,11 @@ func tick(delta: float) -> void:
 	_scroll(delta)
 	_spawn(delta)
 	_move_things(delta)
+	# snow spraying from under the runners
+	_spray_t -= delta
+	if _spray_t <= 0.0 and p.alive:
+		_spray_t = 0.07
+		Fx.burst(level.fx_layer, p.position + Vector2(randf_range(-14, 14), 26), Color(0.95, 0.97, 1.0), 3, 110.0, 0.15)
 	level.hud.set_objective("flake", "%d  ·  %d%%" % [_flakes, mini(100, int(_run_t / RUN * 100.0))])
 	if _run_t >= RUN:
 		_over = true
@@ -123,17 +144,32 @@ func _spawn(delta: float) -> void:
 	_flake_t -= delta
 	if _flake_t <= 0.0:
 		_flake_t = randf_range(0.35, 0.8)
-		var flake := MeshInstance3D.new()
-		flake.mesh = Models.sphere(0.34)
-		flake.material_override = _flake_mat
-		_add(flake, Vector2(randf_range(LANE.position.x + 30, LANE.end.x - 30), 30.0), FLAKE_R, "flake")
+		_add(_flake(), Vector2(randf_range(LANE.position.x + 30, LANE.end.x - 30), 30.0), FLAKE_R, "flake")
 	_mouse_t -= delta
 	if _mouse_t <= 0.0:
 		_mouse_t = randf_range(3.0, 5.5) * SPEED_START / _speed
 		var m: Mouse = level.spawn_mouse(Vector2(randf_range(200, 1080), 60))
 		m.hp = 1.0
 		m.max_hp = 1.0
+		m.rig.add_child(_sled(0.8))
 		level.hint_once("hint_sled_mice")
+
+
+## A glowing six-armed snowflake to catch.
+func _flake() -> Node3D:
+	var root := Node3D.new()
+	if not Models.toy_has("flake"):
+		var ice := Models.mat(Color(0.7, 0.92, 1.0), 0.2, 0.0, 1.6)
+		for i in 6:
+			var arm := Node3D.new()
+			arm.rotation.z = TAU * i / 6.0
+			root.add_child(arm)
+			Models.add(arm, Models.box(Vector3(0.09, 0.5, 0.07)), ice, Vector3(0, 0.26, 0))
+			for sx in [-1, 1]:
+				Models.add(arm, Models.box(Vector3(0.07, 0.2, 0.06)), ice, Vector3(sx * 0.08, 0.4, 0), Vector3.ONE, Vector3(0, 0, sx * 0.8))
+	Models.bake_toy(root, "flake", true)
+	root.rotation.x = -0.5  # tipped back to face the camera
+	return root
 
 
 func _add(view: Node3D, at: Vector2, radius: float, kind: String) -> void:
@@ -141,6 +177,7 @@ func _add(view: Node3D, at: Vector2, radius: float, kind: String) -> void:
 	holder.add_child(view)
 	if kind == "flake":
 		var glow := Models.ground_glow(Color(0.45, 0.8, 1.0, 0.7), 1.1)
+		glow.position.y = -0.85
 		holder.add_child(glow)
 	level.stage.entities.add_child(holder)
 	var thing := [holder, at, radius, kind]
@@ -152,7 +189,7 @@ func _place(thing: Array) -> void:
 	var h := 0.9 + sin(level.elapsed * 4.0 + thing[1].x) * 0.15 if thing[3] == "flake" else 0.0
 	(thing[0] as Node3D).position = Stage.to3d(thing[1], h)
 	if thing[3] == "flake":
-		(thing[0] as Node3D).rotation.y += 0.05
+		((thing[0] as Node3D).get_child(0) as Node3D).rotation.z += 0.04
 
 
 func _move_things(delta: float) -> void:

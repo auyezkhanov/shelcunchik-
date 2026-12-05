@@ -93,9 +93,7 @@ func _build_world() -> void:
 	add_child(field)
 	stage = Stage.new()
 	add_child(stage)
-	var stage_cfg := cfg.duplicate()
-	stage_cfg["ambient"] = cfg["tint"]
-	stage.build(stage_cfg, field, level_num, SPAWNS)
+	stage.build(cfg, field, level_num, SPAWNS)
 	fx_layer = stage.entities
 	_entities = Node2D.new()
 	add_child(_entities)
