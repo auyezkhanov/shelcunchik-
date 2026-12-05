@@ -590,58 +590,95 @@ static func prop(kind: String, rng: RandomNumberGenerator) -> Node3D:
 	return Kit.tree(rng)
 
 
+const SNOW_CAP := Color(0.96, 0.98, 1.0)
+const ICING := Color(0.99, 0.98, 0.96)
+
+
 static func _lollipop(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var colors := [Color(0.95, 0.25, 0.42), Color(0.35, 0.7, 0.98), Color(1.0, 0.78, 0.25), Color(0.6, 0.9, 0.45)]
 	var c: Color = colors[rng.randi() % colors.size()]
 	var h := rng.randf_range(1.3, 2.2)
-	add(root, cyl(0.05, 0.05, h, 8), mat(Color(0.97, 0.96, 0.92), 0.5), Vector3(0, h / 2, 0))
-	add(root, cyl(0.55, 0.55, 0.14, 24), mat(c, 0.25), Vector3(0, h + 0.4, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
-	add(root, torus(0.2, 0.3), mat(Color(1, 1, 1), 0.25), Vector3(0, h + 0.4, 0.06), Vector3(1, 1, 0.5), Vector3(PI / 2, 0, 0))
-	add(root, sphere(0.36), mat(Color(0.97, 0.98, 1.0), 0.85), Vector3(0, 0, 0), Vector3(1.4, 0.35, 1.4))
+	var white := mat(ICING, 0.3)
+	add(root, cyl(0.05, 0.05, h, 8), white, Vector3(0, h / 2, 0))
+	# a fat swirl disc: rings of colour and white, a snow cap on top
+	var face := Vector3(PI / 2, 0, 0)
+	add(root, lathe([Vector2(0, -0.08), Vector2(0.5, -0.08), Vector2(0.58, 0.0), Vector2(0.5, 0.08), Vector2(0, 0.08)], 28), mat(c, 0.2), Vector3(0, h + 0.4, 0), Vector3.ONE, face)
+	for ring in [[0.36, 0.46], [0.12, 0.22]]:
+		add(root, torus(ring[0], ring[1]), white, Vector3(0, h + 0.4, 0), Vector3(1, 2.4, 1), face)
+	add(root, sphere(0.1), white, Vector3(0, h + 0.4, 0), Vector3(1, 1, 1.2))
+	add(root, sphere(0.34), mat(SNOW_CAP, 0.85), Vector3(0, h + 0.93, 0), Vector3(1.2, 0.3, 0.5))
+	add(root, sphere(0.36), mat(SNOW_CAP, 0.85), Vector3(0, 0, 0), Vector3(1.4, 0.35, 1.4))
 	return root
 
 
 static func _fruit_tree(orange: bool, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
-	var fruit := Color(1.0, 0.55, 0.12) if orange else Color(1.0, 0.9, 0.25)
+	var fruit := Color(1.0, 0.5, 0.1) if orange else Color(1.0, 0.88, 0.2)
 	var k := rng.randf_range(0.8, 1.2)
-	add(root, cyl(0.11, 0.15, 1.4, 8), mat(Color(0.4, 0.26, 0.15), 0.9), Vector3(0, 0.7, 0))
-	add(root, sphere(0.95), mat(Color(0.18, 0.45, 0.22), 0.8), Vector3(0, 1.9, 0), Vector3(1, 0.85, 1))
-	add(root, sphere(0.7), mat(Color(0.96, 0.98, 1.0), 0.8), Vector3(0, 2.35, 0), Vector3(1, 0.45, 1))
-	for i in 5:
-		var a := TAU * i / 5.0 + rng.randf()
-		var p := Vector3(sin(a) * 0.82, 1.75 + rng.randf_range(-0.3, 0.2), cos(a) * 0.82)
-		add(root, sphere(0.2), mat(fruit, 0.35, 0.0, 0.15), p, Vector3(1, 0.9 if orange else 0.75, 1 if orange else 1.25))
+	var leaf := mat(Color(0.16, 0.5, 0.26), 0.75)
+	var leaf2 := mat(Color(0.22, 0.6, 0.3), 0.75)
+	var snow := mat(SNOW_CAP, 0.85)
+	add(root, lathe([Vector2(0.2, 0.0), Vector2(0.13, 0.3), Vector2(0.11, 1.3), Vector2(0.16, 1.5)], 10), mat(Color(0.42, 0.27, 0.15), 0.85), Vector3.ZERO)
+	# a crown of three leafy clumps, each with snow lying on top
+	for clump in [[Vector3(0, 1.95, 0), 0.9], [Vector3(-0.55, 1.75, 0.25), 0.6], [Vector3(0.55, 1.8, -0.15), 0.65]]:
+		var at: Vector3 = clump[0]
+		var r: float = clump[1]
+		add(root, sphere(1.0), leaf if r > 0.7 else leaf2, at, Vector3(r, r * 0.85, r))
+		add(root, sphere(1.0), snow, at + Vector3(0, r * 0.5, 0), Vector3(r * 0.78, r * 0.4, r * 0.78))
+	for i in 7:
+		var a := TAU * i / 7.0 + rng.randf()
+		var p := Vector3(sin(a) * 0.86, 1.7 + rng.randf_range(-0.3, 0.25), cos(a) * 0.86)
+		add(root, sphere(0.19), mat(fruit, 0.3, 0.0, 0.2), p, Vector3(1, 0.92 if orange else 0.8, 1 if orange else 1.25))
 	root.scale = Vector3.ONE * k
 	return root
 
 
 static func _ginger_house(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
-	var w := rng.randf_range(1.6, 2.4)
-	var ginger := mat(Color(0.62, 0.36, 0.17), 0.7)
-	var icing := mat(Color(0.98, 0.97, 0.95), 0.45)
-	add(root, box(Vector3(w, 1.5, 1.6)), ginger, Vector3(0, 0.75, 0))
-	add(root, prism(Vector3(w + 0.35, 1.0, 1.85)), icing, Vector3(0, 2.0, 0))
-	add(root, box(Vector3(0.45, 0.75, 0.05)), mat(Color(0.32, 0.16, 0.07), 0.6), Vector3(0, 0.38, 0.81))
+	var w := rng.randf_range(1.7, 2.4)
+	var ginger := mat(Color(0.66, 0.38, 0.17), 0.7)
+	var dark := mat(Color(0.45, 0.24, 0.1), 0.7)
+	var icing := mat(ICING, 0.4)
+	var lit := mat(Color(1.0, 0.82, 0.45), 0.4, 0.0, 2.4)
+	var sweets := [Color(0.95, 0.2, 0.3), Color(0.3, 0.75, 0.4), Color(0.3, 0.5, 0.95), Color(1.0, 0.75, 0.2)]
+	add(root, rbox(Vector3(w, 1.5, 1.6), 0.08), ginger, Vector3(0, 0.75, 0))
+	# the roof: gingerbread slabs under a thick layer of icing, drips along the eaves
+	add(root, prism(Vector3(w + 0.3, 1.0, 1.9)), dark, Vector3(0, 1.98, 0))
+	add(root, prism(Vector3(w + 0.5, 1.0, 1.7)), icing, Vector3(0, 2.1, 0))
+	for i in 7:
+		var x := lerpf(-w * 0.5 - 0.1, w * 0.5 + 0.1, i / 6.0)
+		add(root, sphere(0.13), icing, Vector3(x, 1.5 + 0.03 * (i % 2), 0.9), Vector3(1, 1.0 + 0.5 * (i % 2), 0.8))
+		add(root, sphere(0.085), mat(sweets[i % 4], 0.25, 0.0, 0.2), Vector3(x, 1.72, 0.84))
+	add(root, rbox(Vector3(0.3, 0.6, 0.3), 0.04, 2), ginger, Vector3(w * 0.26, 2.35, -0.3))
+	add(root, sphere(0.24), icing, Vector3(w * 0.26, 2.68, -0.3), Vector3(1, 0.5, 1))
+	# door and windows, piped round with icing
+	add(root, rbox(Vector3(0.56, 0.9, 0.06), 0.05, 2), icing, Vector3(0, 0.45, 0.8))
+	add(root, rbox(Vector3(0.44, 0.8, 0.08), 0.05, 2), mat(Color(0.5, 0.12, 0.14), 0.5), Vector3(0, 0.42, 0.81))
+	add(root, sphere(0.04), mat(Color(1.0, 0.8, 0.3), 0.2, 0.8), Vector3(0.14, 0.42, 0.86))
 	for sx in [-1, 1]:
-		add(root, box(Vector3(0.38, 0.38, 0.05)), mat(Color(1.0, 0.82, 0.45), 0.4, 0.0, 2.2), Vector3(sx * w * 0.28, 0.95, 0.81))
-	var dots := [Color(0.95, 0.2, 0.3), Color(0.3, 0.75, 0.4), Color(0.3, 0.5, 0.95)]
-	for i in 4:
-		add(root, sphere(0.08), mat(dots[i % 3], 0.3), Vector3(-w * 0.4 + i * w * 0.27, 1.5, 0.82))
+		add(root, rbox(Vector3(0.48, 0.48, 0.06), 0.05, 2), icing, Vector3(sx * w * 0.3, 0.98, 0.8))
+		add(root, rbox(Vector3(0.36, 0.36, 0.08), 0.04, 2), lit, Vector3(sx * w * 0.3, 0.98, 0.805))
+		add(root, box(Vector3(0.36, 0.035, 0.1)), icing, Vector3(sx * w * 0.3, 0.98, 0.805))
+		add(root, box(Vector3(0.035, 0.36, 0.1)), icing, Vector3(sx * w * 0.3, 0.98, 0.805))
+		add(root, sphere(0.16), mat(sweets[int(sx + 1)], 0.3), Vector3(sx * (w * 0.5 + 0.12), 0.12, 0.7), Vector3(1, 0.9, 1))
+	add(root, sphere(0.5), mat(SNOW_CAP, 0.85), Vector3(0, 0.0, 0.3), Vector3(w * 1.3, 0.22, 2.4))
 	return root
 
 
 static func _candy(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var colors := [Color(0.85, 0.35, 0.85), Color(0.95, 0.3, 0.4), Color(0.35, 0.75, 0.95), Color(1.0, 0.75, 0.3)]
-	var m := mat(colors[rng.randi() % colors.size()], 0.2)
-	add(root, cyl(0.45, 0.45, 1.3, 18), m, Vector3(0, 0.5, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
+	var m := mat(colors[rng.randi() % colors.size()], 0.18)
+	var white := mat(ICING, 0.25)
+	var lie := Vector3(0, 0, PI / 2)
+	# a wrapped sweet lying in the snow: a plump striped middle, twisted paper ends
+	add(root, lathe([Vector2(0, -0.62), Vector2(0.3, -0.6), Vector2(0.46, -0.3), Vector2(0.48, 0.0), Vector2(0.46, 0.3), Vector2(0.3, 0.6), Vector2(0, 0.62)], 20), m, Vector3(0, 0.48, 0), Vector3.ONE, lie)
+	for x in [-0.28, 0.0, 0.28]:
+		add(root, torus(0.4, 0.5), white, Vector3(x, 0.48, 0), Vector3(1.0, 1.2, 1.0), lie)
 	for sx in [-1, 1]:
-		add(root, cyl(0.0, 0.42, 0.55, 10), m, Vector3(sx * 0.9, 0.5, 0), Vector3.ONE, Vector3(0, 0, sx * PI / 2))
-	add(root, cyl(0.46, 0.46, 0.18, 18), mat(Color(1, 1, 1), 0.3), Vector3(0, 0.5, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
-	add(root, sphere(0.45), mat(Color(0.97, 0.98, 1.0), 0.85), Vector3(0, 0.95, 0), Vector3(1.2, 0.25, 0.9))
+		add(root, lathe([Vector2(0.08, 0.0), Vector2(0.2, 0.2), Vector2(0.44, 0.5), Vector2(0.4, 0.52), Vector2(0, 0.3)], 12), m, Vector3(sx * 0.58, 0.48, 0), Vector3.ONE, Vector3(0, 0, -sx * PI / 2))
+	add(root, sphere(0.45), mat(SNOW_CAP, 0.85), Vector3(0, 0.95, 0), Vector3(1.2, 0.25, 0.9))
 	root.rotation.y = rng.randf_range(-0.6, 0.6)
 	return root
 
@@ -649,12 +686,23 @@ static func _candy(rng: RandomNumberGenerator) -> Node3D:
 static func _tower(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var h := rng.randf_range(2.6, 4.0)
-	var marzipan := mat(Color(0.96, 0.86, 0.7), 0.7)
-	add(root, cyl(0.75, 0.85, h, 16), marzipan, Vector3(0, h / 2, 0))
+	var marzipan := mat(Color(0.97, 0.87, 0.72), 0.65)
+	var trim := mat(ICING, 0.4)
+	var roof := mat([Color(0.9, 0.3, 0.45), Color(0.55, 0.3, 0.75), Color(0.25, 0.55, 0.8)][rng.randi() % 3], 0.3)
+	var lit := mat(Color(1.0, 0.8, 0.45), 0.4, 0.0, 2.4)
+	# a turned marzipan tower: flared foot, a waist band of icing, a jutting parapet
+	add(root, lathe([Vector2(1.0, 0.0), Vector2(0.82, 0.35), Vector2(0.76, h * 0.55), Vector2(0.78, h - 0.25), Vector2(0.95, h), Vector2(0.95, h), Vector2(0.95, h + 0.12), Vector2(0, h + 0.12)], 20), marzipan, Vector3.ZERO)
+	add(root, torus(0.74, 0.86), trim, Vector3(0, h * 0.55, 0), Vector3(1, 0.7, 1))
+	add(root, torus(0.9, 1.0), trim, Vector3(0, h, 0), Vector3(1, 0.7, 1))
 	for i in 8:
 		var a := TAU * i / 8.0
-		add(root, box(Vector3(0.25, 0.3, 0.25)), marzipan, Vector3(sin(a) * 0.72, h + 0.15, cos(a) * 0.72))
-	add(root, cyl(0.0, 0.9, 1.5, 16), mat(Color(0.95, 0.5, 0.62), 0.4), Vector3(0, h + 1.05, 0))
-	add(root, sphere(0.12), gold(), Vector3(0, h + 1.85, 0))
-	add(root, box(Vector3(0.3, 0.5, 0.05)), mat(Color(1.0, 0.8, 0.45), 0.4, 0.0, 2.2), Vector3(0, h * 0.6, 0.76))
+		add(root, rbox(Vector3(0.3, 0.34, 0.26), 0.05, 2), marzipan, Vector3(sin(a) * 0.82, h + 0.27, cos(a) * 0.82), Vector3.ONE, Vector3(0, a, 0))
+	add(root, lathe([Vector2(0.86, 0.0), Vector2(0.9, 0.06), Vector2(0.5, 0.75), Vector2(0.16, 1.5), Vector2(0, 1.75)], 20), roof, Vector3(0, h + 0.3, 0))
+	add(root, sphere(0.13), gold(), Vector3(0, h + 2.08, 0))
+	add(root, cyl(0.02, 0.02, 0.6, 6), gold(), Vector3(0, h + 2.4, 0))
+	add(root, prism(Vector3(0.3, 0.42, 0.03)), roof, Vector3(0.22, h + 2.52, 0), Vector3.ONE, Vector3(0, 0, -PI / 2))
+	for y in [h * 0.35, h * 0.75]:
+		add(root, rbox(Vector3(0.36, 0.56, 0.12), 0.12, 2), trim, Vector3(0, y, 0.74))
+		add(root, rbox(Vector3(0.26, 0.46, 0.14), 0.1, 2), lit, Vector3(0, y, 0.75))
+	add(root, sphere(0.6), mat(SNOW_CAP, 0.85), Vector3(0, 0.0, 0), Vector3(2.0, 0.3, 2.0))
 	return root

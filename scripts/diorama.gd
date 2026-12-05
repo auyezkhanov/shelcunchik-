@@ -4,7 +4,7 @@ extends Node3D
 ## across a snowy clearing, lit by lanterns, while snow falls.
 
 const CAM_POS := Vector3(0, 2.4, 9.0)
-const CAM_LOOK := Vector3(0, 1.5, 0)
+const CAM_LOOK := Vector3(0, 1.0, 0)
 ## Flat snow floor (x, z) in front of the hills.
 const FLOOR_ORIGIN := Vector2(-11, -6)
 const FLOOR_SIZE := Vector2(22, 16)

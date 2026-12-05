@@ -150,7 +150,7 @@ func _king_logic(delta: float, player) -> void:
 		State.WINDUP:
 			vel = vel.lerp(Vector2.ZERO, 8.0 * delta)
 			_dash_dir = _dash_dir.lerp((player.position - position).normalized(), 3.0 * delta).normalized()
-			if _state_t > 0.7:
+			if _state_t > 0.8:
 				state = State.DASH
 				_state_t = 0.0
 				Sfx.play("dash")

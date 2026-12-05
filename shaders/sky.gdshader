@@ -35,9 +35,9 @@ void sky() {
 		float wave = q.x * 1.1 + sin(q.y * 0.8 + TIME * 0.11) * 1.6 + TIME * 0.05;
 		float curtain = smoothstep(0.35, 1.0, sin(wave)) + 0.6 * smoothstep(0.5, 1.0, sin(wave * 1.7 + 2.0));
 		float rays = 0.55 + 0.45 * sin(q.x * 13.0 + sin(q.y * 2.5) * 2.0 + TIME * 0.5);
-		float band = smoothstep(0.04, 0.22, y) * smoothstep(0.75, 0.3, y);
+		float band = smoothstep(0.02, 0.12, y) * smoothstep(0.75, 0.3, y);
 		vec3 tint = mix(aurora_color, aurora_color.brg * 0.8 + vec3(0.25, 0.0, 0.35), smoothstep(0.2, 0.6, y));
-		c += tint * curtain * rays * band * 0.55;
+		c += tint * curtain * rays * band * 0.9;
 	}
 	COLOR = c;
 }

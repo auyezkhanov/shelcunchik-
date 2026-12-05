@@ -49,53 +49,63 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func show_menu() -> void:
 	_clear()
-	var root := _backdrop()
+	var root := _backdrop(false, true)
 	_screen = root
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	_center(root).add_child(box)
-	box.add_child(_heavy(_text(Loc.t("title"), 76, Color(1, 1, 1))))
-	box.add_child(_heavy(_text(Loc.t("subtitle"), 36, GOLD)))
-	box.add_child(_spacer(8))
+	# title, Play and the options at the top; the seven mini-games along the bottom; the
+	# Nutcracker and the Mouse King stay in view on either side
+	var top := VBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	root.add_child(top)
+	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 22)
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	top.add_child(_heavy(_text(Loc.t("title"), 84, Color(1, 1, 1))))
+	top.add_child(_heavy(_text(Loc.t("subtitle"), 34, GOLD)))
+	top.add_child(_spacer(14))
 	var play := _button(Loc.t("play"), 32)
-	play.custom_minimum_size = Vector2(360, 66)
+	play.custom_minimum_size = Vector2(340, 66)
 	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play.pressed.connect(func():
 		if Game.seen_intro:
 			start_level(clampi(Game.unlocked, 1, Game.LEVEL_COUNT))
 		else:
 			show_story())
-	box.add_child(play)
-	box.add_child(_spacer(6))
+	top.add_child(play)
+	top.add_child(_spacer(6))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	var lang := _button("%s: %s" % [Loc.t("lang"), Loc.LANG_NAMES[Game.lang]], 18, false)
+	lang.pressed.connect(func():
+		Loc.next_lang()
+		show_menu())
+	row.add_child(lang)
+	row.add_child(_sound_button(18, false))
+	if OS.has_feature("web"):
+		var fs := _button(Loc.t("fullscreen"), 18, false)
+		fs.pressed.connect(func():
+			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN))
+		row.add_child(fs)
+	top.add_child(row)
+	if Game.total_best() > 0:
+		top.add_child(_text("%s: %d" % [Loc.t("best"), Game.total_best()], 20, GOLD))
+	var bottom := VBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 8)
+	root.add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var cards := HBoxContainer.new()
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	cards.add_theme_constant_override("separation", 10)
 	for i in range(1, Game.LEVEL_COUNT + 1):
 		cards.add_child(_level_card(i))
-	box.add_child(cards)
-	box.add_child(_spacer(4))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 10)
-	var lang := _button("%s: %s" % [Loc.t("lang"), Loc.LANG_NAMES[Game.lang]], 19, false)
-	lang.pressed.connect(func():
-		Loc.next_lang()
-		show_menu())
-	row.add_child(lang)
-	row.add_child(_sound_button(19, false))
-	if OS.has_feature("web"):
-		var fs := _button(Loc.t("fullscreen"), 19, false)
-		fs.pressed.connect(func():
-			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN))
-		row.add_child(fs)
-	box.add_child(row)
-	box.add_child(_text("%s: %d" % [Loc.t("best"), Game.total_best()], 20, GOLD))
-	box.add_child(_text(Loc.t("controls"), 16, Color(0.8, 0.85, 1.0)))
+	bottom.add_child(cards)
+	bottom.add_child(_text(Loc.t("controls"), 15, Color(0.85, 0.9, 1.0)))
 	play.grab_focus()
 
 
-const CARD := Vector2(128, 176)
+const CARD := Vector2(128, 168)
 const GAME_ICONS := ["snowball", "mouse", "flake", "rink", "tree", "sled", "king"]
 
 
@@ -141,7 +151,7 @@ func _level_card(n: int) -> Button:
 	var pic := _icon(GAME_ICONS[n - 1], 76)
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if locked:
-		pic.modulate = Color(0.16, 0.18, 0.32)
+		pic.modulate = Color(0.3, 0.34, 0.56)
 	col.add_child(pic)
 	var title := _text(Loc.t("game_%d" % n), 15, Color(1, 1, 1) if not locked else Color(0.6, 0.62, 0.75))
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -373,7 +383,9 @@ func _center(parent: Control) -> CenterContainer:
 	return c
 
 
-func _backdrop(finale: bool = false) -> Control:
+## The living 3D scene behind a screen, with a shade for readability: a dark column down
+## the middle (story, results) or, for the menu, bands along the top and bottom only.
+func _backdrop(finale: bool = false, menu: bool = false) -> Control:
 	var diorama := Diorama.new()
 	diorama.crowns = Game.LEVEL_COUNT + 1 - Game.unlocked
 	diorama.finale = finale
@@ -383,20 +395,26 @@ func _backdrop(finale: bool = false) -> Control:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
-	# soft dark column behind the menu so text stays readable over the 3D scene
 	var shade := ColorRect.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := Shader.new()
 	sh.code = """
 shader_type canvas_item;
+uniform bool bands = false;
 void fragment() {
 	float d = abs(UV.x - 0.5) * 2.0;
-	COLOR = vec4(0.02, 0.03, 0.09, 0.62 * (1.0 - smoothstep(0.25, 0.75, d)));
+	float a = 0.62 * (1.0 - smoothstep(0.25, 0.75, d));
+	if (bands) {
+		a = 0.5 * (1.0 - smoothstep(0.0, 0.42, UV.y)) * (1.0 - smoothstep(0.3, 0.9, d))
+				+ 0.72 * smoothstep(0.62, 0.8, UV.y);
+	}
+	COLOR = vec4(0.02, 0.03, 0.09, a);
 }
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
+	mat.set_shader_parameter("bands", menu)
 	shade.material = mat
 	root.add_child(shade)
 	# free the layer and the 3D scene together with the root when the screen changes

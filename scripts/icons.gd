@@ -18,7 +18,7 @@ static func get_tex(icon: String) -> Texture2D:
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return  # nothing renders headless (tests, bot runs)
-	for icon in ["heart", "crown", "snowball", "mentor", "mouse", "gift", "flake", "clock", "sled", "tree", "rink", "king"]:
+	for icon in ["heart", "crown", "snowball", "mentor", "mouse", "flake", "rink", "tree", "sled", "king", "gift", "clock"]:
 		await _bake(icon)
 	# dev: `-- --dump-icons` writes them to user://icons/ for a look, then quits
 	if OS.get_cmdline_user_args().has("--dump-icons"):
@@ -147,13 +147,11 @@ func _model(icon: String) -> Array:
 			root.rotation = Vector3(0.7, 0.4, 0)
 			return [root, Vector3(0, 0.15, 0), 1.6]
 		"king":
-			var k := MouseRig.new()
+			var k := MouseRig.new(true, false)
 			k.rotation.y = 0.45
+			k.set_crowns(3)
 			root.add_child(k)
-			var cr := Models.crown(1.1)
-			cr.position = Vector3(0, 1.22, 0.45)
-			root.add_child(cr)
-			return [root, Vector3(0, 0.95, 0.6), 1.8]
+			return [root, Vector3(0.1, 1.2, 0.6), 4.0]
 		_:  # "clock": a gold pocket watch
 			var gold := Models.gold()
 			Models.add(root, Models.cyl(0.55, 0.55, 0.16, 32), gold, Vector3.ZERO, Vector3.ONE, Vector3(PI / 2, 0, 0))

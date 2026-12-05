@@ -119,14 +119,14 @@ func _tick_boss(delta: float) -> void:
 	if not _enraged and k.hp <= k.max_hp * 0.5:
 		_enraged = true
 		k.speed *= 1.35
-		k.dash_every *= 0.6
+		k.dash_every *= 0.7
 		level.hud.show_banner(Loc.t("king_rage"))
 		level.shake(8.0)
 		Sfx.play("roar", 0.0)
 	_summon_t -= delta
 	if _summon_t <= 0.0:
 		_summon_t = every * (0.65 if _enraged else 1.0)
-		for i in (3 if _enraged else 2):
+		for i in 2:
 			level.spawn_mouse(Level.SPAWNS[randi() % Level.SPAWNS.size()], randf() < 0.5)
 		level.say(k, Loc.t("king_summon"))
 

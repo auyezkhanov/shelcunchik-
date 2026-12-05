@@ -6,7 +6,7 @@ extends RefCounted
 ## after the last wave; with no waves the King comes at once (the final boss fight).
 
 const DATA := [
-	{"look": {"top": Color(0.16, 0.1, 0.35), "horizon": Color(0.95, 0.55, 0.7), "key": Color(1.0, 0.9, 0.86), "ambient": Color(0.62, 0.5, 0.95), "fog": Color(0.55, 0.4, 0.7), "aurora": Color(0.9, 0.3, 0.6)},
+	{"look": {"top": Color(0.16, 0.1, 0.35), "horizon": Color(0.95, 0.55, 0.7), "key": Color(1.0, 0.9, 0.86), "key_energy": 0.8, "ambient": Color(0.62, 0.5, 0.95), "ambient_energy": 0.31, "fog": Color(0.55, 0.4, 0.7), "aurora": Color(0.9, 0.3, 0.6)},
 		"mode": "battle", "ground": Color(0.86, 0.55, 0.63), "ground2": Color(0.98, 0.86, 0.9), "tint": Color(0.78, 0.8, 0.98),
 		"coverage": 0.62, "regen": 0.012, "waves": [3, 4, 4], "mouse_hp": 2.0, "mouse_speed": 85.0, "king_hp": 12.0, "prop": "lollipop"},
 	{"look": {"top": Color(0.0, 0.04, 0.1), "horizon": Color(0.08, 0.3, 0.4), "key": Color(0.86, 0.95, 1.0), "key_energy": 0.9, "ambient": Color(0.3, 0.6, 0.85), "fog": Color(0.08, 0.22, 0.32), "aurora": Color(0.1, 1.0, 0.5)},
@@ -32,7 +32,7 @@ const DATA := [
 	{"look": {"top": Color(0.03, 0.0, 0.07), "horizon": Color(0.45, 0.1, 0.18), "key": Color(0.82, 0.86, 1.0), "key_energy": 0.85, "ambient": Color(0.55, 0.3, 0.6), "ambient_energy": 0.4, "fog": Color(0.25, 0.08, 0.16), "aurora": Color(1.0, 0.15, 0.2)},
 		"mode": "battle", "ground": Color(0.5, 0.2, 0.28), "ground2": Color(0.62, 0.3, 0.36), "tint": Color(0.7, 0.7, 0.92),
 		"coverage": 0.5, "regen": 0.01, "waves": [], "mouse_hp": 2.0, "mouse_speed": 110.0, "king_hp": 45.0, "prop": "castle",
-		"hint": "hint_final", "candle": 0.45, "summon": 7.0},
+		"hint": "hint_final", "candle": 0.45, "summon": 8.0},
 ]
 
 
