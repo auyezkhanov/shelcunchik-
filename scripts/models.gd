@@ -133,6 +133,28 @@ static func bake(root: Node3D) -> void:
 		root.add_child(mi)
 
 
+## Merges only the direct MeshInstance3D children of `node` (one mesh per material) and
+## leaves every other child alone: for rigs, whose pivots must keep moving separately.
+## `skip` lists meshes that are animated on their own (tail segments, flames).
+static func bake_direct(node: Node3D, skip: Array = []) -> void:
+	var tools := {}
+	var used: Array[MeshInstance3D] = []
+	for c in node.get_children():
+		if c is MeshInstance3D and c.visible and not skip.has(c):
+			_collect(c, (c as MeshInstance3D).transform, tools)
+			used.append(c)
+	if used.size() < 2:
+		return
+	for c in used:
+		node.remove_child(c)
+		c.free()
+	for m in tools:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (tools[m] as SurfaceTool).commit()
+		mi.material_override = m
+		node.add_child(mi)
+
+
 static func _collect(n: Node3D, xf: Transform3D, tools: Dictionary) -> void:
 	if n is MeshInstance3D and n.visible:
 		var mi := n as MeshInstance3D
@@ -150,8 +172,9 @@ static func _collect(n: Node3D, xf: Transform3D, tools: Dictionary) -> void:
 
 static var _glow_tex: GradientTexture2D
 
-## A soft additive light pool on the ground: looks like a small lamp without costing a real light.
-static func ground_glow(c: Color, radius: float) -> MeshInstance3D:
+
+## A soft white dot (radial falloff), shared by glows and snowflakes.
+static func soft_dot() -> GradientTexture2D:
 	if _glow_tex == null:
 		var g := Gradient.new()
 		g.set_color(0, Color(1, 1, 1, 1))
@@ -163,11 +186,15 @@ static func ground_glow(c: Color, radius: float) -> MeshInstance3D:
 		_glow_tex.fill_to = Vector2(1.0, 0.5)
 		_glow_tex.width = 64
 		_glow_tex.height = 64
+	return _glow_tex
+
+## A soft additive light pool on the ground: looks like a small lamp without costing a real light.
+static func ground_glow(c: Color, radius: float) -> MeshInstance3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_texture = _glow_tex
+	m.albedo_texture = soft_dot()
 	m.albedo_color = c
 	m.no_depth_test = false
 	var q := PlaneMesh.new()
@@ -195,6 +222,7 @@ static func crown(k: float = 1.0) -> Node3D:
 		add(root, cyl(0.0, 0.075, 0.2, 8), g, p)
 		add(root, sphere(0.035), mat(Color(1, 0.95, 0.75), 0.2, 0.0, 2.0), p + Vector3(0, 0.12, 0))
 	add(root, sphere(0.06), mat(Color(0.95, 0.1, 0.3), 0.15, 0.0, 1.2), Vector3(0, 0.09, 0.25))
+	bake(root)
 	root.scale = Vector3.ONE * k
 	return root
 

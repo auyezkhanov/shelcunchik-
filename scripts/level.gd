@@ -90,6 +90,8 @@ func _build_world() -> void:
 
 
 func _build_overlays() -> void:
+	if not Stage.dev_off("grade"):
+		add_child(Stage.make_grade())
 	var vignette_layer := CanvasLayer.new()
 	vignette_layer.layer = 2
 	add_child(vignette_layer)

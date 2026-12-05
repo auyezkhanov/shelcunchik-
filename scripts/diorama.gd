@@ -5,6 +5,9 @@ extends Node3D
 
 const CAM_POS := Vector3(0, 2.4, 9.0)
 const CAM_LOOK := Vector3(0, 1.5, 0)
+## Flat snow floor (x, z) in front of the hills.
+const FLOOR_ORIGIN := Vector2(-11, -6)
+const FLOOR_SIZE := Vector2(22, 16)
 
 var crowns := 7
 ## Finale mode: the prince and Marie, no Mouse King, fireworks overhead.
@@ -22,20 +25,27 @@ func _ready() -> void:
 	_rng.seed = 2026
 	add_child(Stage.make_environment(Color(0.55, 0.6, 0.9)))
 	add_child(Stage.make_moon())
+	# the valley shader with a flat floor where the characters stand, hills behind
 	var ground := PlaneMesh.new()
-	ground.size = Vector2(120, 120)
-	Models.add(self, ground, Models.mat(Color(0.66, 0.72, 0.88), 0.85), Vector3.ZERO)
+	ground.size = Vector2(140, 140)
+	ground.subdivide_width = 69
+	ground.subdivide_depth = 69
+	var floor_mi := Models.add(self, ground, Stage.make_valley_material(FLOOR_ORIGIN, FLOOR_SIZE, 0.0), Vector3.ZERO)
+	floor_mi.extra_cull_margin = 16.0
 	var scenery := Node3D.new()
 	add_child(scenery)
 	var mound := Models.mat(Color(0.74, 0.79, 0.94), 0.85)
 	for i in 14:
-		var p := Vector3(_rng.randf_range(-12, 12), 0, _rng.randf_range(-14, 3))
+		var mx := _rng.randf_range(-12, 12)
+		var mz := _rng.randf_range(-14, 3)
+		var p := Vector3(mx, _ground(mx, mz), mz)
 		Models.add(scenery, Models.sphere(1.0), mound, p, Vector3(_rng.randf_range(1.0, 2.6), _rng.randf_range(0.25, 0.6), _rng.randf_range(1.0, 2.0)))
 	for i in 28:
 		var kind: String = ["fir", "fir", "lollipop", "candy", "orange"][_rng.randi() % 5]
 		var prop := Models.prop(kind, _rng)
 		var x := _rng.randf_range(-16, 16)
-		prop.position = Vector3(x, 0, _rng.randf_range(-18, -3.5) - (0.0 if absf(x) > 5.0 else 2.0))
+		var z := _rng.randf_range(-18, -3.5) - (0.0 if absf(x) > 5.0 else 2.0)
+		prop.position = Vector3(x, _ground(x, z) - 0.08, z)
 		scenery.add_child(prop)
 	Models.bake(scenery)
 	for x in [-6.5, 6.5]:
@@ -74,7 +84,12 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.look_at_from_position(CAM_POS, CAM_LOOK)
 	_cam.make_current()
+	add_child(Stage.make_grade())
 	add_child(Quality.new())
+
+
+func _ground(x: float, z: float) -> float:
+	return Stage.valley_height(Vector2(x, z), FLOOR_ORIGIN, FLOOR_SIZE, 0.0)
 
 
 func _process(delta: float) -> void:

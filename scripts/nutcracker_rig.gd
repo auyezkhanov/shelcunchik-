@@ -63,6 +63,9 @@ func _init() -> void:
 	Models.add(_hat, Models.cyl(0.26, 0.26, 0.03), black, Vector3(0, 2.01, 0.03), Vector3(1, 1, 1.2))
 	Models.add(_hat, Models.sphere(0.065), gold, Vector3(0, 2.25, 0.245), Vector3(1, 1, 0.5))
 	Models.add(_hat, Models.sphere(0.1), red, Vector3(0, 2.58, 0), Vector3(0.8, 1.5, 0.8))
+	# ~43 little meshes -> a few per moving part: far fewer draw calls (WebGL is call-bound)
+	for part in [_leg_l, _leg_r, _arm_l, _arm_r, _body, _jaw, _hat]:
+		Models.bake_direct(part)
 
 
 ## Finale: the spell breaks, the shako becomes a golden crown and a royal cape appears.

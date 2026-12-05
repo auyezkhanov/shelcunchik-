@@ -56,6 +56,7 @@ func _init(king: bool = false, candle: bool = false) -> void:
 		_dash = Models.add(self, Models.box(Vector3(0.18, 0.02, 1.0)), Models.glow(Color(1, 0.2, 0.2), 0.5), Vector3.ZERO)
 		_dash.visible = false
 	scale = Vector3.ONE * (KING_SCALE if king else BASE_SCALE)
+	Models.bake_direct(_body, _tail)  # the tail segments wag one by one
 	if candle:
 		var holder := Node3D.new()
 		holder.position = Vector3(0.3, 0.45, 0.45)
@@ -80,6 +81,7 @@ func set_crowns(n: int) -> void:
 		c.position = Vector3(off * 0.11, absf(off) * -0.03 + (0.06 if i % 2 == 0 else 0.0), -absf(off) * 0.04)
 		c.rotation.z = -off * 0.12
 		_crowns.add_child(c)
+	Models.bake(_crowns)
 
 
 func punch() -> void:
