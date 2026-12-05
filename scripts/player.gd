@@ -117,7 +117,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _move_input() -> Vector2:
-	return _bot_move if _bot else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if _bot:
+		return _bot_move
+	var keys := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	return level.touch.move if level.touch.move != Vector2.ZERO else keys
 
 
 func _aim_point() -> Vector2:
@@ -125,7 +128,10 @@ func _aim_point() -> Vector2:
 
 
 func _fire_held() -> bool:
-	return _bot_fire if _bot else Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if _bot:
+		return _bot_fire
+	# a touch also emulates a left click, so the mouse is ignored in touch mode
+	return level.touch.fire if Game.touch_mode else Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
 func _build_pressed() -> bool:
@@ -133,7 +139,7 @@ func _build_pressed() -> bool:
 		var b := _bot_build
 		_bot_build = false
 		return b
-	return Input.is_action_pressed("build")
+	return Input.is_action_pressed("build") or level.touch.build
 
 
 func _build_wall() -> void:
@@ -150,7 +156,9 @@ func _build_wall() -> void:
 
 
 func _roll_held() -> bool:
-	return _bot_roll if _bot else Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if _bot:
+		return _bot_roll
+	return level.touch.roll if Game.touch_mode else Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 
 
 func _bot_think(delta: float) -> void:

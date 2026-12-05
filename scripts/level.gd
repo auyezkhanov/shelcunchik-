@@ -4,6 +4,13 @@ extends Node2D
 ## Logic runs in 2D "logic pixels"; Stage renders it all in 3D.
 
 signal finished(win: bool, stats: Dictionary)
+signal pause_requested
+
+const AUTO_AIM_RANGE := 560.0
+const AUTO_AIM_FORWARD := 260.0
+
+## On-screen stick and buttons (visible only in touch mode).
+var touch: TouchControls
 
 enum Phase { INTRO, WAVES, BREATHER, KING, CROWN, DONE }
 
@@ -94,6 +101,9 @@ func _build_overlays() -> void:
 	hud = Hud.new()
 	hud.level = self
 	hud_layer.add_child(hud)
+	touch = TouchControls.new()
+	touch.pause_requested.connect(func(): pause_requested.emit())
+	hud_layer.add_child(touch)
 	player.snow_changed.connect(hud.on_snow)
 	player.snow_changed.connect(_on_snow_changed)
 	player.hp_changed.connect(hud.on_hp)
@@ -187,6 +197,7 @@ func _start_wave(i: int) -> void:
 	_spawned_in_wave = 0
 	_spawn_t = 0.3
 	hud.show_banner(Loc.t("wave") % (i + 1))
+	Sfx.play("wave", 0.0, -4.0)
 	_log("wave %d (%d mice)" % [i + 1, _to_spawn])
 
 
@@ -224,6 +235,7 @@ func _spawn_king() -> void:
 	mice.append(k)
 	_entities.add_child(k)
 	Sfx.play("roar", 0.0)
+	Sfx.play_music("boss")
 	shake(6.0)
 	hud.show_banner(Loc.t("king"))
 	hint("hint_king")
@@ -273,6 +285,9 @@ func _finish(win: bool) -> void:
 	if _phase == Phase.DONE:
 		return
 	_phase = Phase.DONE
+	Sfx.play_music("calm")
+	if not win:
+		Sfx.play("lose", 0.0)  # the win fanfare plays on the result screen, after the crown chime
 	if win:
 		hitstop(0.15)
 		stage.zoom_punch()
@@ -306,6 +321,7 @@ func spawn_wall(pos: Vector2, facing: Vector2) -> void:
 	walls.append(w)
 	walls_built += 1
 	_entities.add_child(w)
+	Sfx.play("build", 0.12)
 
 
 func spawn_big_ball(pos: Vector2) -> BigBall:
@@ -351,9 +367,28 @@ func _notification(what: int) -> void:
 		Engine.time_scale = 1.0
 
 
-## Logic point under the mouse cursor.
+## Logic point under the mouse cursor; on a touchscreen, the nearest threat.
 func aim_point() -> Vector2:
+	if Game.touch_mode:
+		return auto_aim()
 	return stage.ground_point(get_viewport().get_mouse_position(), AIM_HEIGHT)
+
+
+## Nearest mouse within range (the King counts as closer, he is the real threat);
+## with nobody around, a point ahead of the Nutcracker.
+func auto_aim() -> Vector2:
+	var best: Mouse = null
+	var best_d := AUTO_AIM_RANGE
+	for m in mice:
+		if not is_instance_valid(m) or m.state == Mouse.State.FLEE:
+			continue
+		var d := player.position.distance_to(m.position) * (0.6 if m.is_king else 1.0)
+		if d < best_d:
+			best_d = d
+			best = m
+	if best:
+		return best.position
+	return player.position + player._face_dir * AUTO_AIM_FORWARD
 
 
 ## Screen position just above a character's head, for speech bubbles.

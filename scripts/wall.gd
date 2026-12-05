@@ -81,6 +81,7 @@ func crumble() -> void:
 	if is_queued_for_deletion():
 		return
 	Fx.burst(level.fx_layer, position, Color(0.95, 0.97, 1.0), 26, 220.0, 0.5)
+	Sfx.play("crumble", 0.1)
 	Sfx.play("hit", 0.1)
 	level.field.add(position, HALF_LENGTH, 0.8)
 	level.walls.erase(self)

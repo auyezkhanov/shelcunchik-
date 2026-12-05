@@ -9,6 +9,14 @@ var unlocked: int = 1
 var best: Dictionary = {}  # "1" -> best score
 var current_level: int = 1
 var seen_intro := false
+var muted := false
+## On-screen stick and buttons instead of mouse aiming. Turns on with the first touch and
+## off again when a real mouse moves, so touchscreen laptops keep working with the mouse.
+var touch_mode := false
+
+signal touch_mode_changed(on: bool)
+
+var _force_touch := false
 
 
 var font_ui: FontVariation
@@ -19,6 +27,31 @@ func _ready() -> void:
 	_setup_input()
 	_load()
 	_setup_fonts()
+	AudioServer.set_bus_mute(0, muted)  # Master; Sfx may not be in the tree yet
+	touch_mode = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	# dev: preview the touch layout on desktop (a real mouse will not switch it off)
+	_force_touch = OS.get_cmdline_user_args().has("--touch")
+	touch_mode = touch_mode or _force_touch
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not touch_mode:
+		_set_touch_mode(true)
+	elif event is InputEventMouseMotion and touch_mode and not _force_touch and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_set_touch_mode(false)
+	if event.is_action_pressed("mute"):
+		toggle_mute()
+
+
+func _set_touch_mode(on: bool) -> void:
+	touch_mode = on
+	touch_mode_changed.emit(on)
+
+
+func toggle_mute() -> void:
+	muted = not muted
+	AudioServer.set_bus_mute(0, muted)
+	save()
 
 
 func _setup_fonts() -> void:
@@ -49,6 +82,7 @@ func _setup_input() -> void:
 	_add_keys("move_down", [KEY_S, KEY_DOWN])
 	_add_keys("pause", [KEY_ESCAPE, KEY_P])
 	_add_keys("build", [KEY_SPACE, KEY_E])
+	_add_keys("mute", [KEY_M])
 
 
 func _add_keys(action: String, keys: Array) -> void:
@@ -83,7 +117,7 @@ func save() -> void:
 	if f == null:
 		push_warning("Cannot write save: %s" % FileAccess.get_open_error())
 		return
-	f.store_string(JSON.stringify({"lang": lang, "unlocked": unlocked, "best": best, "seen_intro": seen_intro}))
+	f.store_string(JSON.stringify({"lang": lang, "unlocked": unlocked, "best": best, "seen_intro": seen_intro, "muted": muted}))
 
 
 func _load() -> void:
@@ -102,3 +136,4 @@ func _load() -> void:
 	var b = data.get("best", {})
 	best = b if typeof(b) == TYPE_DICTIONARY else {}
 	seen_intro = data.get("seen_intro", false) == true
+	muted = data.get("muted", false) == true

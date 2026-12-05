@@ -21,6 +21,7 @@ func _ready() -> void:
 
 func _clear() -> void:
 	get_tree().paused = false
+	Sfx.play_music("calm")
 	if _pause_layer:
 		_pause_layer.queue_free()
 		_pause_layer = null
@@ -76,7 +77,21 @@ func show_menu() -> void:
 	lang.pressed.connect(func():
 		Loc.next_lang()
 		show_menu())
-	box.add_child(lang)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	lang.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lang)
+	var snd := _sound_button(22)
+	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(snd)
+	if OS.has_feature("web"):
+		var fs := _button(Loc.t("fullscreen"), 22)
+		fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fs.pressed.connect(func():
+			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN))
+		row.add_child(fs)
+	box.add_child(row)
 	box.add_child(_spacer(10))
 	box.add_child(_text("%s: %d" % [Loc.t("best"), Game.total_best()], 22, GOLD))
 	box.add_child(_text(Loc.t("controls"), 18, Color(0.8, 0.85, 1.0)))
@@ -92,6 +107,7 @@ func start_level(n: int) -> void:
 	_level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_level.setup(n)
 	_level.finished.connect(_on_level_finished)
+	_level.pause_requested.connect(_toggle_pause)
 	_screen = _level
 	add_child(_level)
 
@@ -140,7 +156,7 @@ func show_result(win: bool, stats: Dictionary) -> void:
 	if not win:
 		rb.grab_focus()
 	if win:
-		Sfx.play("crown", 0.0)
+		Sfx.play("win", 0.0)
 
 
 # ---------- story ----------
@@ -208,10 +224,19 @@ func _toggle_pause() -> void:
 	var r := _button(Loc.t("resume"), 26)
 	r.pressed.connect(_toggle_pause)
 	box.add_child(r)
+	box.add_child(_sound_button(22))
 	var m := _button(Loc.t("menu"), 22)
 	m.pressed.connect(show_menu)
 	box.add_child(m)
 	r.grab_focus()
+
+
+func _sound_button(font_size: int) -> Button:
+	var b := _button(Loc.t("sound_off") if Game.muted else Loc.t("sound_on"), font_size)
+	b.pressed.connect(func():
+		Game.toggle_mute()
+		b.text = Loc.t("sound_off") if Game.muted else Loc.t("sound_on"))
+	return b
 
 
 # ---------- ui helpers ----------

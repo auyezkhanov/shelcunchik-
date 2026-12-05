@@ -124,10 +124,36 @@ const S := {
 	"level_5": {"ru": "Пряничный город", "kk": "Пряник қаласы", "en": "Gingerbread Town"},
 	"level_6": {"ru": "Конфетенбург", "kk": "Конфетенбург", "en": "Confectionburg"},
 	"level_7": {"ru": "Марципановый замок", "kk": "Марципан сарайы", "en": "Marzipan Castle"},
+	# touch versions: Loc.t() picks "<key>_touch" automatically while playing with a touchscreen
+	"controls_touch": {
+		"ru": "Слева — джойстик  ·  Справа: снежок, ком, стена  ·  Цель выбирается сама",
+		"kk": "Сол жақта — джойстик  ·  Оң жақта: қар, кесек, қабырға  ·  Нысана өзі таңдалады",
+		"en": "Left: joystick  ·  Right: snowball, big ball, wall  ·  Aim is automatic"},
+	"hint_move_touch": {
+		"ru": "Щелкунчик, мыши наступают! Веди пальцем слева и ходи по сугробам — так набирается снег.",
+		"kk": "Щелкунчик, тышқандар келе жатыр! Сол жақта саусақпен жүргіз, үйінділермен жүр — солай қар жинайсың.",
+		"en": "Nutcracker, the mice are coming! Drag on the left to walk over snowdrifts and gather snow."},
+	"hint_throw_touch": {
+		"ru": "Большая кнопка справа — снежок в ближайшую мышь. Снег под ногами — твои патроны!",
+		"kk": "Оң жақтағы үлкен батырма — ең жақын тышқанға қар. Аяқ астындағы қар — сенің оғың!",
+		"en": "The big button on the right throws at the nearest mouse. The snow underfoot is your ammo!"},
+	"hint_roll_touch": {
+		"ru": "Держи кнопку кома и иди по снегу — ком растёт! Отпусти — он полетит в мышей.",
+		"kk": "Кесек батырмасын басып тұрып қармен жүр — кесек өседі! Жіберсең — тышқандарға ұшады.",
+		"en": "Hold the ball button and walk over snow to grow it! Let go to send it at the mice."},
+	"hint_wall_touch": {
+		"ru": "Кнопка со стеной — построй снежную стену перед собой! Мыши упрутся и будут её грызть.",
+		"kk": "Қабырға батырмасы — алдыңа қар қабырғасын тұрғыз! Тышқандар оған тіреліп кеміреді.",
+		"en": "The wall button builds a snow wall in front of you! Mice get stuck chewing it."},
+	"sound_on": {"ru": "Звук: вкл", "kk": "Дыбыс: қосулы", "en": "Sound: on"},
+	"sound_off": {"ru": "Звук: выкл", "kk": "Дыбыс: өшірулі", "en": "Sound: off"},
+	"fullscreen": {"ru": "На весь экран", "kk": "Толық экран", "en": "Fullscreen"},
 }
 
 
 func t(key: String) -> String:
+	if Game.touch_mode and S.has(key + "_touch"):
+		key += "_touch"
 	var entry: Dictionary = S.get(key, {})
 	if entry.is_empty():
 		push_warning("Missing string: " + key)
