@@ -1,0 +1,85 @@
+extends Node
+## Tiny localization table: RU / KK / EN.
+
+const LANGS := ["ru", "kk", "en"]
+const LANG_NAMES := {"ru": "Русский", "kk": "Қазақша", "en": "English"}
+
+const S := {
+	"title": {"ru": "Щелкунчик", "kk": "Щелкунчик", "en": "The Nutcracker"},
+	"subtitle": {"ru": "Снежная битва", "kk": "Қар шайқасы", "en": "Snow Battle"},
+	"play": {"ru": "Играть", "kk": "Ойнау", "en": "Play"},
+	"lang": {"ru": "Язык", "kk": "Тіл", "en": "Language"},
+	"levels": {"ru": "Уровни", "kk": "Деңгейлер", "en": "Levels"},
+	"best": {"ru": "Рекорд", "kk": "Рекорд", "en": "Best"},
+	"controls": {
+		"ru": "WASD — ходить   ·   ЛКМ — снежок   ·   Esc — пауза",
+		"kk": "WASD — жүру   ·   Тінтуір — қар лақтыру   ·   Esc — үзіліс",
+		"en": "WASD — move   ·   LMB — snowball   ·   Esc — pause"},
+	"mentor": {"ru": "Механик Дроссельмейер", "kk": "Механик Дроссельмейер", "en": "Drosselmeier the Mechanic"},
+	"hint_move": {
+		"ru": "Щелкунчик, мыши наступают! Ходи по сугробам (WASD) — так набирается снег.",
+		"kk": "Щелкунчик, тышқандар келе жатыр! Қар үйінділерімен жүр (WASD) — солай қар жинайсың.",
+		"en": "Nutcracker, the mice are coming! Walk over the snowdrifts (WASD) to gather snow."},
+	"hint_throw": {
+		"ru": "Левая кнопка мыши — снежок туда, где курсор. Снег под ногами — твои патроны!",
+		"kk": "Тінтуірдің сол батырмасы — курсор жаққа қар лақтыру. Аяқ астындағы қар — сенің оғың!",
+		"en": "Left mouse button throws a snowball at the cursor. The snow underfoot is your ammo!"},
+	"hint_empty": {
+		"ru": "Снег кончился! Пройдись по белым сугробам.",
+		"kk": "Қар бітті! Ақ қар үстімен жүріп өт.",
+		"en": "Out of snow! Walk over the white drifts."},
+	"hint_king": {
+		"ru": "Это сам Мышиный король! Сбей с него корону!",
+		"kk": "Бұл — Тышқан патшаның өзі! Тәжін құлат!",
+		"en": "It's the Mouse King himself! Knock off his crown!"},
+	"hint_charge": {
+		"ru": "Он разгоняется — отскочи в сторону!",
+		"kk": "Ол екпіндеп келеді — шетке секір!",
+		"en": "He's about to charge — dodge sideways!"},
+	"hint_crown": {
+		"ru": "Корона упала! Забери её, мой мальчик!",
+		"kk": "Тәж құлады! Алып ал, балам!",
+		"en": "The crown has fallen! Grab it, my boy!"},
+	"king_intro": {"ru": "За матушку Мышильду!", "kk": "Анам Мышильда үшін!", "en": "For Mother Mouserinks!"},
+	"king_half": {"ru": "Ты ещё пожалеешь, деревяшка!", "kk": "Әлі өкінесің, ағаш бас!", "en": "You'll regret this, blockhead!"},
+	"king_flee": {"ru": "Корон ещё %d! Я вернусь!", "kk": "Әлі %d тәж менде! Мен қайтамын!", "en": "I still have %d crowns! I'll be back!"},
+	"king_flee_last": {"ru": "Нет... моя последняя корона!", "kk": "Жоқ... соңғы тәжім!", "en": "No... my last crown!"},
+	"nut_shout": {"ru": "За Мари!", "kk": "Мари үшін!", "en": "For Marie!"},
+	"wave": {"ru": "Волна %d", "kk": "%d-толқын", "en": "Wave %d"},
+	"king": {"ru": "Мышиный король", "kk": "Тышқан патша", "en": "The Mouse King"},
+	"victory": {"ru": "Корона добыта!", "kk": "Тәж алынды!", "en": "Crown won!"},
+	"defeat": {"ru": "Мыши победили...", "kk": "Тышқандар жеңді...", "en": "The mice won..."},
+	"final": {
+		"ru": "Все семь корон! Чары разрушены — Щелкунчик снова принц.",
+		"kk": "Барлық жеті тәж! Сиқыр бұзылды — Щелкунчик қайтадан ханзада.",
+		"en": "All seven crowns! The spell is broken — the Nutcracker is a prince again."},
+	"score": {"ru": "Очки", "kk": "Ұпай", "en": "Score"},
+	"time": {"ru": "Время", "kk": "Уақыт", "en": "Time"},
+	"mice": {"ru": "Мышей сбито", "kk": "Құлатылған тышқан", "en": "Mice defeated"},
+	"next": {"ru": "Дальше", "kk": "Келесі", "en": "Next"},
+	"retry": {"ru": "Ещё раз", "kk": "Қайта", "en": "Retry"},
+	"menu": {"ru": "В меню", "kk": "Мәзір", "en": "Menu"},
+	"paused": {"ru": "Пауза", "kk": "Үзіліс", "en": "Paused"},
+	"resume": {"ru": "Продолжить", "kk": "Жалғастыру", "en": "Resume"},
+	"level_1": {"ru": "Леденцовый луг", "kk": "Кәмпит шалғыны", "en": "Candy Meadow"},
+	"level_2": {"ru": "Рождественский лес", "kk": "Рождество орманы", "en": "Christmas Forest"},
+	"level_3": {"ru": "Апельсиновый ручей", "kk": "Апельсин бұлағы", "en": "Orange Brook"},
+	"level_4": {"ru": "Лимонадная река", "kk": "Лимонад өзені", "en": "Lemonade River"},
+	"level_5": {"ru": "Пряничный город", "kk": "Пряник қаласы", "en": "Gingerbread Town"},
+	"level_6": {"ru": "Конфетенбург", "kk": "Конфетенбург", "en": "Confectionburg"},
+	"level_7": {"ru": "Марципановый замок", "kk": "Марципан сарайы", "en": "Marzipan Castle"},
+}
+
+
+func t(key: String) -> String:
+	var entry: Dictionary = S.get(key, {})
+	if entry.is_empty():
+		push_warning("Missing string: " + key)
+		return key
+	return str(entry.get(Game.lang, entry.get("ru", key)))
+
+
+func next_lang() -> void:
+	var i := LANGS.find(Game.lang)
+	Game.lang = LANGS[(i + 1) % LANGS.size()]
+	Game.save()

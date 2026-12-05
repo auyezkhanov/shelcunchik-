@@ -1,0 +1,73 @@
+extends Node
+## Global state: input map, progress, save file.
+
+const SAVE_PATH := "user://save.json"
+const LEVEL_COUNT := 7
+
+var lang: String = "ru"
+var unlocked: int = 1
+var best: Dictionary = {}  # "1" -> best score
+var current_level: int = 1
+
+
+func _ready() -> void:
+	_setup_input()
+	_load()
+
+
+func _setup_input() -> void:
+	_add_keys("move_left", [KEY_A, KEY_LEFT])
+	_add_keys("move_right", [KEY_D, KEY_RIGHT])
+	_add_keys("move_up", [KEY_W, KEY_UP])
+	_add_keys("move_down", [KEY_S, KEY_DOWN])
+	_add_keys("pause", [KEY_ESCAPE, KEY_P])
+
+
+func _add_keys(action: String, keys: Array) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action)
+	for key in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = key  # physical: works on any keyboard layout
+		InputMap.action_add_event(action, ev)
+
+
+func complete_level(level: int, score: int) -> void:
+	var key := str(level)
+	if score > int(best.get(key, 0)):
+		best[key] = score
+	unlocked = clampi(maxi(unlocked, level + 1), 1, LEVEL_COUNT)
+	save()
+
+
+func total_best() -> int:
+	var total := 0
+	for v in best.values():
+		total += int(v)
+	return total
+
+
+func save() -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		push_warning("Cannot write save: %s" % FileAccess.get_open_error())
+		return
+	f.store_string(JSON.stringify({"lang": lang, "unlocked": unlocked, "best": best}))
+
+
+func _load() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		push_warning("Save file is corrupted, ignoring it")
+		return
+	var l := str(data.get("lang", "ru"))
+	lang = l if l in ["ru", "kk", "en"] else "ru"
+	unlocked = clampi(int(data.get("unlocked", 1)), 1, LEVEL_COUNT)
+	var b = data.get("best", {})
+	best = b if typeof(b) == TYPE_DICTIONARY else {}
