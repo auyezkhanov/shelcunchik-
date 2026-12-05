@@ -195,6 +195,13 @@ const S := {
 	"level_5": {"ru": "Пряничный город", "kk": "Пряник қаласы", "en": "Gingerbread Town"},
 	"level_6": {"ru": "Конфетенбург", "kk": "Конфетенбург", "en": "Confectionburg"},
 	"level_7": {"ru": "Марципановый замок", "kk": "Марципан сарайы", "en": "Marzipan Castle"},
+	"game_1": {"ru": "Снежный бой", "kk": "Қар соғысы", "en": "Snowball fight"},
+	"game_2": {"ru": "Мышиный боулинг", "kk": "Тышқан боулингі", "en": "Mouse bowling"},
+	"game_3": {"ru": "Ледяная переправа", "kk": "Мұз өткелі", "en": "Ice crossing"},
+	"game_4": {"ru": "Сумо на катке", "kk": "Мұз айдынында сумо", "en": "Rink sumo"},
+	"game_5": {"ru": "Защити ёлку", "kk": "Шыршаны қорға", "en": "Save the tree"},
+	"game_6": {"ru": "Санки с горы", "kk": "Шанамен сырғанау", "en": "Sled run"},
+	"game_7": {"ru": "Мышиный Король", "kk": "Тышқан Патша", "en": "The Mouse King"},
 	# touch versions: Loc.t() picks "<key>_touch" automatically while playing with a touchscreen
 	"controls_touch": {
 		"ru": "Слева — джойстик  ·  Справа: снежок, ком, стена  ·  Цель выбирается сама",

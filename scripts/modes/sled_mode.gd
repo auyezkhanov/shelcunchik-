@@ -67,7 +67,7 @@ func start() -> void:
 	_flake_mat.albedo_color = Color(0.8, 0.93, 1.0)
 	_flake_mat.emission_enabled = true
 	_flake_mat.emission = Color(0.6, 0.85, 1.0)
-	_flake_mat.emission_energy_multiplier = 2.0
+	_flake_mat.emission_energy_multiplier = 3.5
 
 
 func tick(delta: float) -> void:
@@ -124,7 +124,7 @@ func _spawn(delta: float) -> void:
 	if _flake_t <= 0.0:
 		_flake_t = randf_range(0.35, 0.8)
 		var flake := MeshInstance3D.new()
-		flake.mesh = Models.sphere(0.22)
+		flake.mesh = Models.sphere(0.34)
 		flake.material_override = _flake_mat
 		_add(flake, Vector2(randf_range(LANE.position.x + 30, LANE.end.x - 30), 30.0), FLAKE_R, "flake")
 	_mouse_t -= delta
@@ -140,7 +140,7 @@ func _add(view: Node3D, at: Vector2, radius: float, kind: String) -> void:
 	var holder := Node3D.new()
 	holder.add_child(view)
 	if kind == "flake":
-		var glow := Models.ground_glow(Color(0.5, 0.8, 1.0, 0.45), 0.7)
+		var glow := Models.ground_glow(Color(0.45, 0.8, 1.0, 0.7), 1.1)
 		holder.add_child(glow)
 	level.stage.entities.add_child(holder)
 	var thing := [holder, at, radius, kind]

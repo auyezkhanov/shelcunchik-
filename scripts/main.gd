@@ -2,6 +2,7 @@ extends Node
 ## Screen flow: menu -> level -> result -> next / retry / menu. Pause overlay.
 
 const GOLD := Color(1.0, 0.82, 0.35)
+const INK := Color(0.04, 0.04, 0.1)
 
 var _screen: Node
 var _level: Level
@@ -48,60 +49,134 @@ func show_menu() -> void:
 	var root := _backdrop()
 	_screen = root
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(640, 0)
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 12)
 	_center(root).add_child(box)
 	box.add_child(_heavy(_text(Loc.t("title"), 76, Color(1, 1, 1))))
-	box.add_child(_heavy(_text(Loc.t("subtitle"), 40, GOLD)))
-	box.add_child(_spacer(26))
-	var play := _button(Loc.t("play"), 30)
+	box.add_child(_heavy(_text(Loc.t("subtitle"), 36, GOLD)))
+	box.add_child(_spacer(8))
+	var play := _button(Loc.t("play"), 32)
+	play.custom_minimum_size = Vector2(360, 66)
+	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play.pressed.connect(func():
 		if Game.seen_intro:
 			start_level(clampi(Game.unlocked, 1, Game.LEVEL_COUNT))
 		else:
 			show_story())
 	box.add_child(play)
-	var levels_row := HBoxContainer.new()
-	levels_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	levels_row.add_theme_constant_override("separation", 8)
+	box.add_child(_spacer(6))
+	var cards := HBoxContainer.new()
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards.add_theme_constant_override("separation", 10)
 	for i in range(1, Game.LEVEL_COUNT + 1):
-		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 2)
-		var b := _button(str(i), 22)
-		b.custom_minimum_size = Vector2(64, 52)
-		b.disabled = i > Game.unlocked
-		b.tooltip_text = Loc.t("level_%d" % i)
-		var n := i
-		b.pressed.connect(func(): start_level(n))
-		cell.add_child(b)
-		# the level's best score under its button
-		var best_score := Game.best_for(i)
-		cell.add_child(_text(str(best_score) if best_score > 0 else "·", 15, GOLD if best_score > 0 else Color(1, 1, 1, 0.35)))
-		levels_row.add_child(cell)
-	box.add_child(levels_row)
-	var lang := _button("%s: %s" % [Loc.t("lang"), Loc.LANG_NAMES[Game.lang]], 22)
+		cards.add_child(_level_card(i))
+	box.add_child(cards)
+	box.add_child(_spacer(4))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	var lang := _button("%s: %s" % [Loc.t("lang"), Loc.LANG_NAMES[Game.lang]], 19, false)
 	lang.pressed.connect(func():
 		Loc.next_lang()
 		show_menu())
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	lang.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(lang)
-	var snd := _sound_button(22)
-	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(snd)
+	row.add_child(_sound_button(19, false))
 	if OS.has_feature("web"):
-		var fs := _button(Loc.t("fullscreen"), 22)
-		fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var fs := _button(Loc.t("fullscreen"), 19, false)
 		fs.pressed.connect(func():
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN))
 		row.add_child(fs)
 	box.add_child(row)
-	box.add_child(_spacer(10))
-	box.add_child(_text("%s: %d" % [Loc.t("best"), Game.total_best()], 22, GOLD))
-	box.add_child(_text(Loc.t("controls"), 18, Color(0.8, 0.85, 1.0)))
+	box.add_child(_text("%s: %d" % [Loc.t("best"), Game.total_best()], 20, GOLD))
+	box.add_child(_text(Loc.t("controls"), 16, Color(0.8, 0.85, 1.0)))
 	play.grab_focus()
+
+
+const CARD := Vector2(128, 176)
+const GAME_ICONS := ["snowball", "mouse", "flake", "rink", "tree", "sled", "king"]
+
+
+## One crown of the seven: the mini-game's icon, its name and the best score; locked
+## ones show a dark silhouette, the next one to play glows.
+func _level_card(n: int) -> Button:
+	var locked := n > Game.unlocked
+	var is_next := n == clampi(Game.unlocked, 1, Game.LEVEL_COUNT)
+	var b := Button.new()
+	b.custom_minimum_size = CARD
+	b.disabled = locked
+	b.tooltip_text = Loc.t("level_%d" % n)
+	var normal := Hud.panel_style(14)
+	if is_next:
+		normal.set_border_width_all(3)
+		normal.border_color = GOLD
+		normal.shadow_color = Color(1.0, 0.7, 0.25, 0.35)
+		normal.shadow_size = 14
+		normal.shadow_offset = Vector2.ZERO
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.12, 0.15, 0.34, 0.92)
+	hover.border_color = Color(1.0, 0.92, 0.6)
+	var off := normal.duplicate() as StyleBoxFlat
+	off.bg_color = Color(0.04, 0.05, 0.12, 0.7)
+	off.border_color = Color(0.45, 0.45, 0.6, 0.5)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("focus", hover)
+	b.add_theme_stylebox_override("pressed", hover)
+	b.add_theme_stylebox_override("disabled", off)
+	b.pressed.connect(func():
+		Sfx.play("click", 0.0)
+		start_level(n))
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.offset_top = 8
+	col.offset_bottom = -8
+	col.add_theme_constant_override("separation", 2)
+	b.add_child(col)
+	var num := _heavy(_text(str(n), 18, GOLD if not locked else Color(0.6, 0.6, 0.75)))
+	num.add_theme_constant_override("outline_size", 6)
+	col.add_child(num)
+	var pic := _icon(GAME_ICONS[n - 1], 76)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if locked:
+		pic.modulate = Color(0.16, 0.18, 0.32)
+	col.add_child(pic)
+	var title := _text(Loc.t("game_%d" % n), 15, Color(1, 1, 1) if not locked else Color(0.6, 0.62, 0.75))
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.custom_minimum_size = Vector2(CARD.x - 12, 0)
+	title.add_theme_constant_override("outline_size", 4)
+	title.add_theme_constant_override("line_spacing", -4)
+	col.add_child(title)
+	var best_score := Game.best_for(n)
+	if best_score > 0:
+		col.add_child(_text("★ %d" % best_score, 14, GOLD))
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in col.get_children():
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_next:
+		b.pivot_offset = CARD / 2.0
+		var tw := b.create_tween().set_loops()
+		tw.tween_property(b, "scale", Vector2.ONE * 1.05, 0.7).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
+	return b
+
+
+## A baked 3D icon; the icons are rendered just after start-up, so wait for it if needed.
+func _icon(icon: String, px: int) -> TextureRect:
+	var r := TextureRect.new()
+	r.custom_minimum_size = Vector2(px, px)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.texture = Icons.get_tex(icon)
+	if r.texture == null:
+		r.ready.connect(func(): _wait_icon(r, icon))
+	return r
+
+
+func _wait_icon(r: TextureRect, icon: String) -> void:
+	while is_instance_valid(r) and r.is_inside_tree() and r.texture == null:
+		await get_tree().process_frame
+		if is_instance_valid(r):
+			r.texture = Icons.get_tex(icon)
 
 
 # ---------- level ----------
@@ -136,23 +211,39 @@ func show_result(win: bool, stats: Dictionary) -> void:
 	var all_done := win and n >= Game.LEVEL_COUNT
 	var root := _backdrop(all_done)
 	_screen = root
+	var panel := PanelContainer.new()
+	var ps := Hud.panel_style(22)
+	ps.content_margin_left = 40
+	ps.content_margin_right = 40
+	ps.content_margin_top = 26
+	ps.content_margin_bottom = 30
+	ps.bg_color = Color(0.05, 0.07, 0.18, 0.86)
+	panel.add_theme_stylebox_override("panel", ps)
+	_center(root).add_child(panel)
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(660, 0)
-	box.add_theme_constant_override("separation", 12)
-	_center(root).add_child(box)
-	box.add_child(_heavy(_text(Loc.t("victory") if win else Loc.t("defeat"), 60, GOLD if win else Color(1, 0.6, 0.6))))
-	box.add_child(_text(Loc.t("level_%d" % n), 26, Color(1, 1, 1)))
+	box.custom_minimum_size = Vector2(560, 0)
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	var badge := _icon("crown" if win else "mouse", 120)
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(badge)
+	if win:
+		badge.pivot_offset = Vector2(60, 60)
+		badge.scale = Vector2.ONE * 0.2
+		badge.create_tween().tween_property(badge, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	box.add_child(_heavy(_text(Loc.t("victory") if win else Loc.t("defeat"), 56, GOLD if win else Color(1, 0.6, 0.6))))
+	box.add_child(_text("%s  ·  %s" % [Loc.t("level_%d" % n), Loc.t("game_%d" % n)], 24, Color(1, 1, 1)))
 	if all_done:
 		for key in ["final", "finale_marie", "finale_thanks"]:
 			var fin := _text(Loc.t(key), 24, GOLD if key == "finale_thanks" else Color(1, 1, 1))
 			fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			box.add_child(fin)
 	box.add_child(_spacer(10))
-	box.add_child(_text("%s: %d" % [Loc.t("score"), stats["score"]], 30, Color(1, 1, 1)))
+	box.add_child(_heavy(_text("%s: %d" % [Loc.t("score"), stats["score"]], 34, Color(1, 1, 1))))
 	if stats.get("record", false):
 		var rec := _heavy(_text(Loc.t("new_record"), 26, GOLD))
 		box.add_child(rec)
-		rec.pivot_offset = Vector2(330, 18)
+		rec.pivot_offset = Vector2(280, 18)
 		var pulse := func():
 			var tw := rec.create_tween().set_loops(3)
 			tw.tween_property(rec, "scale", Vector2.ONE * 1.12, 0.25).set_trans(Tween.TRANS_SINE)
@@ -163,17 +254,25 @@ func show_result(win: bool, stats: Dictionary) -> void:
 			rec.ready.connect(pulse)
 	elif Game.best_for(n) > 0:
 		box.add_child(_text("%s: %d" % [Loc.t("level_best"), Game.best_for(n)], 20, GOLD))
-	box.add_child(_text("%s: %d:%02d   ·   %s: %d" % [Loc.t("time"), int(stats["time"]) / 60, int(stats["time"]) % 60, Loc.t("mice"), stats["kills"]], 22, Color(0.8, 0.85, 1.0)))
+	var facts := HBoxContainer.new()
+	facts.alignment = BoxContainer.ALIGNMENT_CENTER
+	facts.add_theme_constant_override("separation", 8)
+	facts.add_child(_icon("clock", 34))
+	facts.add_child(_text("%d:%02d" % [int(stats["time"]) / 60, int(stats["time"]) % 60], 24, Color(0.85, 0.9, 1.0)))
+	facts.add_child(_spacer_w(26))
+	facts.add_child(_icon("mouse", 34))
+	facts.add_child(_text(str(stats["kills"]), 24, Color(0.85, 0.9, 1.0)))
+	box.add_child(facts)
 	box.add_child(_spacer(16))
 	if win and n < Game.LEVEL_COUNT:
 		var nb := _button(Loc.t("next"), 28)
 		nb.pressed.connect(func(): start_level(n + 1))
 		box.add_child(nb)
 		nb.grab_focus()
-	var rb := _button(Loc.t("retry"), 24)
+	var rb := _button(Loc.t("retry"), 22, not win)
 	rb.pressed.connect(func(): start_level(n))
 	box.add_child(rb)
-	var mb := _button(Loc.t("menu"), 24)
+	var mb := _button(Loc.t("menu"), 22, false)
 	mb.pressed.connect(show_menu)
 	box.add_child(mb)
 	if not win:
@@ -254,8 +353,8 @@ func _toggle_pause() -> void:
 	r.grab_focus()
 
 
-func _sound_button(font_size: int) -> Button:
-	var b := _button(Loc.t("sound_off") if Game.muted else Loc.t("sound_on"), font_size)
+func _sound_button(font_size: int, primary: bool = true) -> Button:
+	var b := _button(Loc.t("sound_off") if Game.muted else Loc.t("sound_on"), font_size, primary)
 	b.pressed.connect(func():
 		Game.toggle_mute()
 		b.text = Loc.t("sound_off") if Game.muted else Loc.t("sound_on"))
@@ -320,32 +419,55 @@ func _heavy(l: Label) -> Label:
 	return l
 
 
+func _spacer_w(w: int) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, 0)
+	return c
+
+
 func _spacer(h: int) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, h)
 	return c
 
 
-func _button(s: String, size: int) -> Button:
+## A lacquered red button (primary) or a navy glass one; a darker lip at the bottom
+## gives it depth, and it sinks onto the lip when pressed.
+func _button(s: String, size: int, primary: bool = true) -> Button:
 	var b := Button.new()
 	b.text = s
-	b.custom_minimum_size = Vector2(0, 54)
+	b.custom_minimum_size = Vector2(0, 54 if primary else 44)
 	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_override("font", Game.font_heavy)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.7, 0.1, 0.16)
-	normal.set_corner_radius_all(12)
-	normal.border_color = GOLD
+	normal.bg_color = Color(0.78, 0.1, 0.17) if primary else Color(0.07, 0.09, 0.22, 0.85)
+	normal.set_corner_radius_all(16 if primary else 22)
+	normal.border_color = Color(0.45, 0.03, 0.08) if primary else Color(GOLD.r, GOLD.g, GOLD.b, 0.6)
 	normal.set_border_width_all(2)
-	var hover := normal.duplicate()
-	hover.bg_color = Color(0.85, 0.16, 0.22)
-	var disabled := normal.duplicate()
+	normal.border_width_bottom = 6 if primary else 4
+	normal.content_margin_left = 26
+	normal.content_margin_right = 26
+	normal.shadow_color = Color(0, 0, 0.05, 0.4)
+	normal.shadow_size = 6
+	normal.shadow_offset = Vector2(0, 3)
+	normal.anti_aliasing = true
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.9, 0.17, 0.24) if primary else Color(0.12, 0.16, 0.36, 0.92)
+	if not primary:
+		hover.border_color = Color(1.0, 0.85, 0.45)
+	var pressed := hover.duplicate() as StyleBoxFlat
+	pressed.border_width_bottom = 2
+	pressed.content_margin_top = 4
+	var disabled := normal.duplicate() as StyleBoxFlat
 	disabled.bg_color = Color(0.25, 0.25, 0.32)
 	disabled.border_color = Color(0.4, 0.4, 0.5)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("disabled", disabled)
 	b.add_theme_color_override("font_color", Color(1, 0.97, 0.9))
+	b.add_theme_color_override("font_outline_color", Color(0.3, 0.02, 0.06) if primary else INK)
+	b.add_theme_constant_override("outline_size", 6)
 	b.pressed.connect(func(): Sfx.play("click", 0.0))
 	return b

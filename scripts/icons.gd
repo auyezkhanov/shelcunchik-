@@ -18,7 +18,7 @@ static func get_tex(icon: String) -> Texture2D:
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return  # nothing renders headless (tests, bot runs)
-	for icon in ["heart", "crown", "snowball", "mentor", "mouse", "gift", "flake", "clock"]:
+	for icon in ["heart", "crown", "snowball", "mentor", "mouse", "gift", "flake", "clock", "sled", "tree", "rink", "king"]:
 		await _bake(icon)
 	# dev: `-- --dump-icons` writes them to user://icons/ for a look, then quits
 	if OS.get_cmdline_user_args().has("--dump-icons"):
@@ -122,6 +122,38 @@ func _model(icon: String) -> Array:
 					Models.add(arm, Models.box(Vector3(0.08, 0.24, 0.06)), ice, Vector3(sx * 0.1, 0.5, 0), Vector3.ONE, Vector3(0, 0, sx * 0.8))
 			root.rotation = Vector3(0.25, 0.3, 0)
 			return [root, Vector3.ZERO, 1.6]
+		"sled":
+			var sl := Kit.piece("sled", 1.0)
+			sl.rotation = Vector3(0.0, 0.75, 0.0)
+			root.add_child(sl)
+			root.rotation.x = 0.4
+			return [root, Vector3(0.1, 0.25, 0), 2.3]
+		"tree":
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 7
+			var t := Kit.gift_tree(rng)
+			root.add_child(t)
+			root.rotation.x = 0.2
+			return [root, Vector3(0, 1.75, 0), 4.2]
+		"rink":
+			var ice := Models.char_mat(Color(0.72, 0.88, 1.0), 0.08, 0.0, 0.1)
+			Models.add(root, Models.cyl(0.62, 0.62, 0.14, 40), ice, Vector3.ZERO)
+			Models.add(root, Models.cyl(0.26, 0.26, 0.16, 24), Models.char_mat(Color(0.05, 0.12, 0.35), 0.1), Vector3(0.18, 0.01, 0.12))
+			var mm := MouseRig.new()
+			mm.scale = Vector3.ONE * 0.42
+			mm.position = Vector3(-0.25, 0.07, -0.05)
+			mm.rotation.y = 0.9
+			root.add_child(mm)
+			root.rotation = Vector3(0.7, 0.4, 0)
+			return [root, Vector3(0, 0.15, 0), 1.6]
+		"king":
+			var k := MouseRig.new()
+			k.rotation.y = 0.45
+			root.add_child(k)
+			var cr := Models.crown(1.1)
+			cr.position = Vector3(0, 1.22, 0.45)
+			root.add_child(cr)
+			return [root, Vector3(0, 0.95, 0.6), 1.8]
 		_:  # "clock": a gold pocket watch
 			var gold := Models.gold()
 			Models.add(root, Models.cyl(0.55, 0.55, 0.16, 32), gold, Vector3.ZERO, Vector3.ONE, Vector3(PI / 2, 0, 0))

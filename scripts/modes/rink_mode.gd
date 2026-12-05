@@ -5,9 +5,9 @@ extends Mode
 ## Push mice into the holes; bumping is sumo, and the Nutcracker can fall in too.
 
 const HOLES := [Vector2(330, 260), Vector2(950, 250), Vector2(640, 430), Vector2(300, 590), Vector2(990, 580)]
-const HOLE_R := 46.0
+const HOLE_R := 54.0
 const GOAL := 8
-const ON_ICE_AT_ONCE := 3
+const ON_ICE_AT_ONCE := 4
 const TIME_LIMIT := 120.0
 const BUMP := 320.0
 const BUMP_COOLDOWN := 0.4
