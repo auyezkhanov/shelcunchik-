@@ -1,56 +1,49 @@
 class_name Fx
 extends RefCounted
-## Shared visual helpers: light texture, particle bursts, ellipse polygons.
+## Shared 3D effects: one-shot particle bursts (snow puffs, hits, sparkles).
 
-static var _light_tex: GradientTexture2D
-
-
-static func light_texture() -> GradientTexture2D:
-	if _light_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		g.add_point(0.45, Color(1, 1, 1, 0.45))
-		_light_tex = GradientTexture2D.new()
-		_light_tex.gradient = g
-		_light_tex.width = 256
-		_light_tex.height = 256
-		_light_tex.fill = GradientTexture2D.FILL_RADIAL
-		_light_tex.fill_from = Vector2(0.5, 0.5)
-		_light_tex.fill_to = Vector2(0.5, 0.0)
-	return _light_tex
+static var _mesh: SphereMesh
 
 
-static func ellipse(c: Vector2, rx: float, ry: float, segments: int = 20) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in segments:
-		var a := TAU * i / segments
-		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-	return pts
+static func _burst_mesh() -> SphereMesh:
+	if _mesh == null:
+		_mesh = SphereMesh.new()
+		_mesh.radius = 0.07
+		_mesh.height = 0.14
+		_mesh.radial_segments = 6
+		_mesh.rings = 3
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.8
+		m.emission_enabled = true
+		m.emission = Color(0.25, 0.25, 0.3)
+		_mesh.material = m
+	return _mesh
 
 
-## One-shot particle burst that frees itself.
-static func burst(parent: Node, pos: Vector2, color: Color, amount: int = 12, speed: float = 160.0) -> void:
-	if parent == null:
+## One-shot burst at logic point `pos`, `height` metres above the ground. Frees itself.
+static func burst(parent: Node, pos: Vector2, color: Color, amount: int = 12, speed: float = 160.0, height: float = 0.6) -> void:
+	if parent == null or not is_instance_valid(parent):
 		return
-	var p := CPUParticles2D.new()
-	p.position = pos
+	var p := CPUParticles3D.new()
+	p.position = Stage.to3d(pos, height)
+	p.mesh = _burst_mesh()
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.amount = amount
-	p.lifetime = 0.55
-	p.direction = Vector2(0, -1)
-	p.spread = 180.0
-	p.initial_velocity_min = speed * 0.4
-	p.initial_velocity_max = speed
-	p.gravity = Vector2(0, 380)
-	p.scale_amount_min = 2.0
-	p.scale_amount_max = 4.5
+	p.amount = maxi(amount, 2)
+	p.lifetime = 0.7
+	p.direction = Vector3.UP
+	p.spread = 75.0
+	p.initial_velocity_min = speed * Stage.U * 0.6
+	p.initial_velocity_max = speed * Stage.U * 1.4
+	p.gravity = Vector3(0, -11, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.5
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1))
+	shrink.add_point(Vector2(1, 0))
+	p.scale_amount_curve = shrink
 	p.color = color
-	var fade := Gradient.new()
-	fade.set_color(0, color)
-	fade.set_color(1, Color(color.r, color.g, color.b, 0.0))
-	p.color_ramp = fade
 	parent.add_child(p)
 	p.emitting = true
 	p.finished.connect(p.queue_free)

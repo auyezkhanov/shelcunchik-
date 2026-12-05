@@ -50,7 +50,6 @@ func show_menu() -> void:
 	box.custom_minimum_size = Vector2(640, 0)
 	box.add_theme_constant_override("separation", 14)
 	_center(root).add_child(box)
-	_add_menu_art(root)
 	box.add_child(_heavy(_text(Loc.t("title"), 76, Color(1, 1, 1))))
 	box.add_child(_heavy(_text(Loc.t("subtitle"), 40, GOLD)))
 	box.add_child(_spacer(26))
@@ -178,36 +177,33 @@ func _center(parent: Control) -> CenterContainer:
 
 
 func _backdrop() -> Control:
+	var diorama := Diorama.new()
+	diorama.crowns = Game.LEVEL_COUNT + 1 - Game.unlocked
+	add_child(diorama)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.06, 0.08, 0.18)
-	root.add_child(bg)
-	var snow := CPUParticles2D.new()
-	snow.position = Vector2(640, -20)
-	snow.amount = 140
-	snow.lifetime = 10.0
-	snow.preprocess = 10.0
-	snow.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	snow.emission_rect_extents = Vector2(800, 10)
-	snow.direction = Vector2(0.1, 1)
-	snow.gravity = Vector2(0, 6)
-	snow.initial_velocity_min = 30.0
-	snow.initial_velocity_max = 70.0
-	snow.scale_amount_min = 1.5
-	snow.scale_amount_max = 4.0
-	snow.color = Color(1, 1, 1, 0.7)
-	root.add_child(snow)
-	var hills := Polygon2D.new()
-	hills.color = Color(0.85, 0.9, 1.0, 0.12)
-	hills.polygon = PackedVector2Array([Vector2(-1200, 720), Vector2(-1200, 590), Vector2(-500, 610), Vector2(200, 560), Vector2(600, 610), Vector2(1000, 570), Vector2(1700, 615), Vector2(2500, 580), Vector2(2500, 720)])
-	root.add_child(hills)
-	# keep the layer alive with the root: freeing root's parent layer when the screen changes
+	# soft dark column behind the menu so text stays readable over the 3D scene
+	var shade := ColorRect.new()
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """
+shader_type canvas_item;
+void fragment() {
+	float d = abs(UV.x - 0.5) * 2.0;
+	COLOR = vec4(0.02, 0.03, 0.09, 0.62 * (1.0 - smoothstep(0.25, 0.75, d)));
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	shade.material = mat
+	root.add_child(shade)
+	# free the layer and the 3D scene together with the root when the screen changes
 	root.tree_exiting.connect(layer.queue_free)
+	root.tree_exiting.connect(diorama.queue_free)
 	return root
 
 
@@ -226,23 +222,6 @@ func _heavy(l: Label) -> Label:
 	l.add_theme_font_override("font", Game.font_heavy)
 	l.add_theme_constant_override("outline_size", 10)
 	return l
-
-
-## The two heroes face each other on the sides of the menu: drawn by their own game code.
-func _add_menu_art(root: Control) -> void:
-	var w := get_viewport().get_visible_rect().size.x
-	var hero := Player.new()
-	hero.process_mode = Node.PROCESS_MODE_DISABLED
-	hero.position = Vector2(w * 0.5 - 470, 560)
-	root.add_child(hero)
-	hero.scale = Vector2.ONE * 3.6
-	var king := Mouse.new()
-	king.setup_king(1.0, Game.LEVEL_COUNT + 1 - Game.unlocked)
-	king.portrait = true
-	king.process_mode = Node.PROCESS_MODE_DISABLED
-	king.position = Vector2(w * 0.5 + 420, 560)
-	root.add_child(king)
-	king.scale = Vector2(-1.6, 1.6)  # facing the nutcracker
 
 
 func _spacer(h: int) -> Control:

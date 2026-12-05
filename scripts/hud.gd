@@ -139,9 +139,9 @@ func _place_bubble(l: Label, who) -> void:
 	# `who` may already be freed (the king runs off-screen), so keep it untyped and check.
 	if not is_instance_valid(who):
 		return
-	var p: Vector2 = who.get_global_transform_with_canvas().origin
-	var h := 120.0 if (who is Mouse and who.is_king) else 100.0
-	l.position = p + Vector2(-210, -h - 30)
+	var p: Vector2 = level.screen_pos(who)
+	l.position = p + Vector2(-210, -44)
+	l.position.y = maxf(l.position.y, 84.0)  # stay clear of the boss bar
 
 
 func on_snow(v: float, m: float) -> void:
@@ -194,6 +194,22 @@ func _draw() -> void:
 	for i in 7:
 		var cx := w - 40 - (6 - i) * 34
 		_crown(Vector2(cx, 40), GOLD if i < taken else Color(0.35, 0.35, 0.45, 0.6))
+	_draw_boss_bar(w)
+
+
+func _draw_boss_bar(w: float) -> void:
+	var k = level.king
+	if k == null or not is_instance_valid(k) or k.state == Mouse.State.FLEE:
+		return
+	var bw := 420.0
+	var x := (w - bw) / 2.0
+	var frac := clampf(k.hp / k.max_hp, 0.0, 1.0)
+	draw_rect(Rect2(x - 3, 23, bw + 6, 22), Color(0.05, 0.03, 0.1, 0.85))
+	draw_rect(Rect2(x, 26, bw * frac, 16), Color(0.85, 0.15, 0.3))
+	draw_rect(Rect2(x, 26, bw * frac, 6), Color(1.0, 0.45, 0.55))
+	var f: Font = Game.font_heavy
+	draw_string_outline(f, Vector2(x, 70), Loc.t("king"), HORIZONTAL_ALIGNMENT_CENTER, bw, 20, 6, Color(0.05, 0.03, 0.1))
+	draw_string(f, Vector2(x, 70), Loc.t("king"), HORIZONTAL_ALIGNMENT_CENTER, bw, 20, Color(1, 0.85, 0.85))
 
 
 func _heart(c: Vector2, col: Color) -> void:

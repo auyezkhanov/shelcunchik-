@@ -5,19 +5,46 @@ extends Node2D
 const SPEED := 620.0
 const LIFETIME := 0.85
 const DAMAGE := 1.0
+const START_H := 1.45  # leaves the hand at shoulder height
+const END_H := 0.45
+const ARC_H := 0.5
 
 var level
 var dir := Vector2.RIGHT
 var _life := LIFETIME
+var _ball: MeshInstance3D
+
+
+func _ready() -> void:
+	_ball = MeshInstance3D.new()
+	_ball.mesh = Models.sphere(0.17)
+	_ball.material_override = Models.mat(Color(0.97, 0.98, 1.0), 0.6, 0.0, 0.25)
+	level.stage.entities.add_child(_ball)
+	_sync()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_ball):
+		_ball.queue_free()
+
+
+func _height() -> float:
+	var k := 1.0 - _life / LIFETIME
+	return lerpf(START_H, END_H, k) + sin(k * PI) * ARC_H
+
+
+func _sync() -> void:
+	_ball.position = Stage.to3d(position, _height())
 
 
 func _physics_process(delta: float) -> void:
 	position += dir * SPEED * delta
 	_life -= delta
+	_sync()
 	for m in level.mice:
 		if not is_instance_valid(m):
 			continue
-		if position.distance_to(m.position + Vector2(0, -12 * (2.1 if m.is_king else 1.0))) < m.radius + 8.0:
+		if position.distance_to(m.position) < m.radius + 10.0:
 			m.hit(DAMAGE, dir)
 			_pop(true)
 			return
@@ -26,14 +53,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _pop(hit_something: bool) -> void:
-	Fx.burst(level.fx_layer, position, Color(0.95, 0.97, 1.0), 10 if hit_something else 6, 140.0)
+	Fx.burst(level.fx_layer, position, Color(0.95, 0.97, 1.0), 12 if hit_something else 7, 150.0, _height())
 	if hit_something:
 		Sfx.play("hit", 0.12, -4.0)
-	level.field.add(position + Vector2(0, 18), 10.0, 0.25)
+	level.field.add(position, 10.0, 0.25)
 	queue_free()
-
-
-func _draw() -> void:
-	draw_colored_polygon(Fx.ellipse(Vector2(0, 18), 6, 2.5), Color(0, 0, 0, 0.25))
-	draw_circle(Vector2.ZERO, 7.0, Color(0.82, 0.88, 1.0))
-	draw_circle(Vector2(-1.5, -1.5), 5.5, Color(0.98, 0.99, 1.0))

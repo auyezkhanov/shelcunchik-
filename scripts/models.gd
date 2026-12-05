@@ -1,0 +1,261 @@
+class_name Models
+extends RefCounted
+## Toy-like 3D pieces assembled from primitive meshes. Meshes and materials are cached,
+## so hundreds of props share a handful of resources.
+
+static var _mats: Dictionary = {}
+static var _meshes: Dictionary = {}
+
+
+static func mat(c: Color, rough: float = 0.55, metal: float = 0.0, emit: float = 0.0) -> StandardMaterial3D:
+	var key := "%s|%.2f|%.2f|%.2f" % [c.to_html(), rough, metal, emit]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emit
+	_mats[key] = m
+	return m
+
+
+static func glow(c: Color, alpha: float = 1.0) -> StandardMaterial3D:
+	var key := "glow|%s|%.2f" % [c.to_html(), alpha]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(c.r, c.g, c.b, alpha)
+	if alpha < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mats[key] = m
+	return m
+
+
+static func sphere(r: float) -> SphereMesh:
+	var key := "s%.3f" % r
+	if not _meshes.has(key):
+		var m := SphereMesh.new()
+		m.radius = r
+		m.height = r * 2.0
+		m.radial_segments = 18
+		m.rings = 9
+		_meshes[key] = m
+	return _meshes[key]
+
+
+static func box(s: Vector3) -> BoxMesh:
+	var key := "b%s" % s
+	if not _meshes.has(key):
+		var m := BoxMesh.new()
+		m.size = s
+		_meshes[key] = m
+	return _meshes[key]
+
+
+static func cyl(top: float, bottom: float, h: float, segs: int = 18) -> CylinderMesh:
+	var key := "c%.3f|%.3f|%.3f|%d" % [top, bottom, h, segs]
+	if not _meshes.has(key):
+		var m := CylinderMesh.new()
+		m.top_radius = top
+		m.bottom_radius = bottom
+		m.height = h
+		m.radial_segments = segs
+		m.rings = 1
+		_meshes[key] = m
+	return _meshes[key]
+
+
+static func torus(inner: float, outer: float) -> TorusMesh:
+	var key := "t%.3f|%.3f" % [inner, outer]
+	if not _meshes.has(key):
+		var m := TorusMesh.new()
+		m.inner_radius = inner
+		m.outer_radius = outer
+		m.rings = 24
+		m.ring_segments = 10
+		_meshes[key] = m
+	return _meshes[key]
+
+
+static func prism(s: Vector3) -> PrismMesh:
+	var key := "p%s" % s
+	if not _meshes.has(key):
+		var m := PrismMesh.new()
+		m.size = s
+		_meshes[key] = m
+	return _meshes[key]
+
+
+static func add(parent: Node3D, mesh: Mesh, m: Material, pos: Vector3,
+		scl: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.position = pos
+	mi.scale = scl
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
+
+
+# ---------- shared pieces ----------
+
+static func gold() -> StandardMaterial3D:
+	return mat(Color(1.0, 0.76, 0.26), 0.3, 0.45, 0.35)
+
+
+static func crown(k: float = 1.0) -> Node3D:
+	var root := Node3D.new()
+	var g := gold()
+	add(root, cyl(0.26, 0.24, 0.16, 20), g, Vector3(0, 0.08, 0))
+	for i in 5:
+		var a := TAU * i / 5.0
+		var p := Vector3(sin(a) * 0.235, 0.25, cos(a) * 0.235)
+		add(root, cyl(0.0, 0.075, 0.2, 8), g, p)
+		add(root, sphere(0.035), mat(Color(1, 0.95, 0.75), 0.2, 0.0, 2.0), p + Vector3(0, 0.12, 0))
+	add(root, sphere(0.06), mat(Color(0.95, 0.1, 0.3), 0.15, 0.0, 1.2), Vector3(0, 0.09, 0.25))
+	root.scale = Vector3.ONE * k
+	return root
+
+
+static func candy_post() -> Node3D:
+	var root := Node3D.new()
+	var red := mat(Color(0.9, 0.12, 0.2), 0.35)
+	var white := mat(Color(0.97, 0.95, 0.93), 0.4)
+	for i in 4:
+		add(root, cyl(0.09, 0.09, 0.25, 12), red if i % 2 == 0 else white, Vector3(0, 0.125 + i * 0.25, 0))
+	add(root, sphere(0.12), white, Vector3(0, 1.05, 0))
+	return root
+
+
+static func lantern() -> Node3D:
+	var root := Node3D.new()
+	var dark := mat(Color(0.12, 0.1, 0.14), 0.4, 0.5)
+	add(root, cyl(0.06, 0.09, 2.6, 10), dark, Vector3(0, 1.3, 0))
+	add(root, box(Vector3(0.34, 0.06, 0.34)), dark, Vector3(0, 2.62, 0))
+	add(root, sphere(0.17), mat(Color(1.0, 0.8, 0.45), 0.3, 0.0, 4.0), Vector3(0, 2.82, 0))
+	add(root, cyl(0.0, 0.26, 0.2, 4), dark, Vector3(0, 3.06, 0))
+	var light := OmniLight3D.new()
+	light.position = Vector3(0, 2.8, 0)
+	light.light_color = Color(1.0, 0.75, 0.45)
+	light.light_energy = 1.6
+	light.omni_range = 7.5
+	root.add_child(light)
+	return root
+
+
+static func mouse_hole() -> Node3D:
+	var root := Node3D.new()
+	add(root, cyl(0.7, 0.7, 0.04, 20), mat(Color(0.03, 0.02, 0.04), 1.0), Vector3(0, 0.02, 0), Vector3(1, 1, 0.65))
+	add(root, torus(0.62, 0.82), mat(Color(0.45, 0.3, 0.22), 0.8), Vector3(0, 0.04, 0), Vector3(1, 0.5, 0.65))
+	return root
+
+
+# ---------- level props ----------
+
+static func prop(kind: String, rng: RandomNumberGenerator) -> Node3D:
+	match kind:
+		"lollipop":
+			return _lollipop(rng)
+		"fir":
+			return _fir(rng)
+		"orange", "lemon":
+			return _fruit_tree(kind == "orange", rng)
+		"ginger":
+			return _ginger_house(rng)
+		"candy":
+			return _candy(rng)
+		"castle":
+			return _tower(rng)
+	return _fir(rng)
+
+
+static func _lollipop(rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var colors := [Color(0.95, 0.25, 0.42), Color(0.35, 0.7, 0.98), Color(1.0, 0.78, 0.25), Color(0.6, 0.9, 0.45)]
+	var c: Color = colors[rng.randi() % colors.size()]
+	var h := rng.randf_range(1.3, 2.2)
+	add(root, cyl(0.05, 0.05, h, 8), mat(Color(0.97, 0.96, 0.92), 0.5), Vector3(0, h / 2, 0))
+	add(root, cyl(0.55, 0.55, 0.14, 24), mat(c, 0.25), Vector3(0, h + 0.4, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	add(root, torus(0.2, 0.3), mat(Color(1, 1, 1), 0.25), Vector3(0, h + 0.4, 0.06), Vector3(1, 1, 0.5), Vector3(PI / 2, 0, 0))
+	add(root, sphere(0.36), mat(Color(0.97, 0.98, 1.0), 0.85), Vector3(0, 0, 0), Vector3(1.4, 0.35, 1.4))
+	return root
+
+
+static func _fir(rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var k := rng.randf_range(0.8, 1.35)
+	var green := mat(Color(0.1, 0.32, 0.2).lerp(Color(0.16, 0.4, 0.24), rng.randf()), 0.8)
+	var snow := mat(Color(0.95, 0.97, 1.0), 0.8)
+	add(root, cyl(0.12, 0.16, 0.6, 8), mat(Color(0.35, 0.22, 0.14), 0.9), Vector3(0, 0.3, 0))
+	for i in 3:
+		var y := 0.55 + i * 0.75
+		var r := 1.15 - i * 0.3
+		add(root, cyl(0.0, r, 1.2, 10), green, Vector3(0, y + 0.6, 0))
+		add(root, cyl(0.0, r * 0.55, 0.55, 10), snow, Vector3(0, y + 0.95, 0))
+	add(root, sphere(0.1), mat(Color(1.0, 0.85, 0.4), 0.3, 0.0, 3.0), Vector3(0, 3.15, 0))
+	root.scale = Vector3.ONE * k
+	return root
+
+
+static func _fruit_tree(orange: bool, rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var fruit := Color(1.0, 0.55, 0.12) if orange else Color(1.0, 0.9, 0.25)
+	var k := rng.randf_range(0.8, 1.2)
+	add(root, cyl(0.11, 0.15, 1.4, 8), mat(Color(0.4, 0.26, 0.15), 0.9), Vector3(0, 0.7, 0))
+	add(root, sphere(0.95), mat(Color(0.18, 0.45, 0.22), 0.8), Vector3(0, 1.9, 0), Vector3(1, 0.85, 1))
+	add(root, sphere(0.7), mat(Color(0.96, 0.98, 1.0), 0.8), Vector3(0, 2.35, 0), Vector3(1, 0.45, 1))
+	for i in 5:
+		var a := TAU * i / 5.0 + rng.randf()
+		var p := Vector3(sin(a) * 0.82, 1.75 + rng.randf_range(-0.3, 0.2), cos(a) * 0.82)
+		add(root, sphere(0.2), mat(fruit, 0.35, 0.0, 0.15), p, Vector3(1, 0.9 if orange else 0.75, 1 if orange else 1.25))
+	root.scale = Vector3.ONE * k
+	return root
+
+
+static func _ginger_house(rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var w := rng.randf_range(1.6, 2.4)
+	var ginger := mat(Color(0.62, 0.36, 0.17), 0.7)
+	var icing := mat(Color(0.98, 0.97, 0.95), 0.45)
+	add(root, box(Vector3(w, 1.5, 1.6)), ginger, Vector3(0, 0.75, 0))
+	add(root, prism(Vector3(w + 0.35, 1.0, 1.85)), icing, Vector3(0, 2.0, 0))
+	add(root, box(Vector3(0.45, 0.75, 0.05)), mat(Color(0.32, 0.16, 0.07), 0.6), Vector3(0, 0.38, 0.81))
+	for sx in [-1, 1]:
+		add(root, box(Vector3(0.38, 0.38, 0.05)), mat(Color(1.0, 0.82, 0.45), 0.4, 0.0, 2.2), Vector3(sx * w * 0.28, 0.95, 0.81))
+	var dots := [Color(0.95, 0.2, 0.3), Color(0.3, 0.75, 0.4), Color(0.3, 0.5, 0.95)]
+	for i in 4:
+		add(root, sphere(0.08), mat(dots[i % 3], 0.3), Vector3(-w * 0.4 + i * w * 0.27, 1.5, 0.82))
+	return root
+
+
+static func _candy(rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var colors := [Color(0.85, 0.35, 0.85), Color(0.95, 0.3, 0.4), Color(0.35, 0.75, 0.95), Color(1.0, 0.75, 0.3)]
+	var m := mat(colors[rng.randi() % colors.size()], 0.2)
+	add(root, cyl(0.45, 0.45, 1.3, 18), m, Vector3(0, 0.5, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
+	for sx in [-1, 1]:
+		add(root, cyl(0.0, 0.42, 0.55, 10), m, Vector3(sx * 0.9, 0.5, 0), Vector3.ONE, Vector3(0, 0, sx * PI / 2))
+	add(root, cyl(0.46, 0.46, 0.18, 18), mat(Color(1, 1, 1), 0.3), Vector3(0, 0.5, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
+	add(root, sphere(0.45), mat(Color(0.97, 0.98, 1.0), 0.85), Vector3(0, 0.95, 0), Vector3(1.2, 0.25, 0.9))
+	root.rotation.y = rng.randf_range(-0.6, 0.6)
+	return root
+
+
+static func _tower(rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var h := rng.randf_range(2.6, 4.0)
+	var marzipan := mat(Color(0.96, 0.86, 0.7), 0.7)
+	add(root, cyl(0.75, 0.85, h, 16), marzipan, Vector3(0, h / 2, 0))
+	for i in 8:
+		var a := TAU * i / 8.0
+		add(root, box(Vector3(0.25, 0.3, 0.25)), marzipan, Vector3(sin(a) * 0.72, h + 0.15, cos(a) * 0.72))
+	add(root, cyl(0.0, 0.9, 1.5, 16), mat(Color(0.95, 0.5, 0.62), 0.4), Vector3(0, h + 1.05, 0))
+	add(root, sphere(0.12), gold(), Vector3(0, h + 1.85, 0))
+	add(root, box(Vector3(0.3, 0.5, 0.05)), mat(Color(1.0, 0.8, 0.45), 0.4, 0.0, 2.2), Vector3(0, h * 0.6, 0.76))
+	return root

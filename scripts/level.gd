@@ -1,6 +1,7 @@
 class_name Level
 extends Node2D
 ## One arena: snow field, waves of mice, then the Mouse King and his crown.
+## Logic runs in 2D "logic pixels"; Stage renders it all in 3D.
 
 signal finished(win: bool, stats: Dictionary)
 
@@ -11,6 +12,8 @@ const SPAWNS := [Vector2(70, 130), Vector2(1210, 130), Vector2(70, 650), Vector2
 const SPAWN_INTERVAL := 0.7
 const INTRO_TIME := 2.2
 const FADE_IN_TIME := 0.9
+const SPAWN_CLEAR_RADIUS := 44.0
+const AIM_HEIGHT := 0.9  # the mouse cursor aims at this height above the ground
 
 var level_num := 1
 var cfg: Dictionary
@@ -18,14 +21,15 @@ var arena := ARENA
 var field: SnowField
 var player: Player
 var mice: Array = []
-var fx_layer: Node2D
+var fx_layer: Node3D
+var stage: Stage
+var king: Mouse = null
 var hud: Hud
 var crown_node: Node2D = null
 var autoplay := OS.get_cmdline_user_args().has("--autoplay")
 
 var _entities: Node2D
-var _camera: Camera2D
-var _shake := 0.0
+var _hitstop_left := 0.0
 var _phase := Phase.INTRO
 var _phase_t := 0.0
 var _wave := 0
@@ -50,38 +54,29 @@ func _ready() -> void:
 
 
 func _build_world() -> void:
-	var mod := CanvasModulate.new()
-	mod.color = cfg["tint"]
-	add_child(mod)
 	field = SnowField.new()
 	field.setup(Vector2(1280, 720), cfg["ground"], cfg["ground2"], cfg["coverage"], level_num * 97 + 13)
 	field.regen_rate = cfg["regen"]
+	field.visible = false  # the Stage terrain shader draws it in 3D
+	for s in SPAWNS:
+		field.take(s, SPAWN_CLEAR_RADIUS, 999.0)
 	add_child(field)
-	var decor := Decor.new()
-	decor.prop = cfg["prop"]
-	decor.spawns = SPAWNS
-	add_child(decor)
+	stage = Stage.new()
+	add_child(stage)
+	var stage_cfg := cfg.duplicate()
+	stage_cfg["ambient"] = cfg["tint"]
+	stage.build(stage_cfg, field, level_num, SPAWNS)
+	fx_layer = stage.entities
 	_entities = Node2D.new()
-	_entities.y_sort_enabled = true
 	add_child(_entities)
-	fx_layer = Node2D.new()
-	add_child(fx_layer)
 	player = Player.new()
 	player.level = self
 	player.position = Vector2(640, 420)
 	_entities.add_child(player)
 	player.died.connect(_on_player_died)
-	_camera = Camera2D.new()
-	_camera.position = Vector2(640, 360)
-	add_child(_camera)
-	_camera.make_current()
 
 
 func _build_overlays() -> void:
-	var snow_layer := CanvasLayer.new()
-	snow_layer.layer = 1
-	add_child(snow_layer)
-	snow_layer.add_child(_make_snowfall())
 	var vignette_layer := CanvasLayer.new()
 	vignette_layer.layer = 2
 	add_child(vignette_layer)
@@ -97,25 +92,6 @@ func _build_overlays() -> void:
 	player.hp_changed.connect(hud.on_hp)
 	hud.on_snow(player.snow, Player.MAX_SNOW)
 	hud.on_hp(player.hp)
-
-
-func _make_snowfall() -> CPUParticles2D:
-	var p := CPUParticles2D.new()
-	p.position = Vector2(640, -20)
-	p.amount = 160
-	p.lifetime = 9.0
-	p.preprocess = 9.0
-	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	p.emission_rect_extents = Vector2(760, 10)
-	p.direction = Vector2(0.15, 1)
-	p.spread = 12.0
-	p.gravity = Vector2(0, 8)
-	p.initial_velocity_min = 40.0
-	p.initial_velocity_max = 80.0
-	p.scale_amount_min = 1.5
-	p.scale_amount_max = 4.0
-	p.color = Color(1, 1, 1, 0.75)
-	return p
 
 
 func _make_fade_in() -> ColorRect:
@@ -140,7 +116,7 @@ shader_type canvas_item;
 void fragment() {
 	vec2 uv = UV - 0.5;
 	float v = smoothstep(0.38, 0.85, length(uv * vec2(1.25, 1.0)));
-	COLOR = vec4(0.02, 0.03, 0.1, v * 0.7);
+	COLOR = vec4(0.02, 0.03, 0.1, v * 0.5);
 }
 """
 	var mat := ShaderMaterial.new()
@@ -150,7 +126,12 @@ void fragment() {
 
 
 func _process(delta: float) -> void:
-	_update_shake(delta)
+	_update_hitstop(delta)
+	# frame the boss together with the player; otherwise look a bit ahead, where mice come from
+	var focus := player.position + Vector2(0, -40)
+	if king != null and is_instance_valid(king) and king.state != Mouse.State.FLEE:
+		focus = player.position.lerp(king.position, 0.4)
+	stage.follow(focus)
 	if _phase == Phase.DONE:
 		return
 	_elapsed += delta
@@ -212,6 +193,7 @@ func _spawn_king() -> void:
 	k.setup_king(cfg["king_hp"], 8 - level_num)
 	k.position = Vector2(640, 110)
 	k.defeated.connect(_on_king_defeated)
+	king = k
 	mice.append(k)
 	_entities.add_child(k)
 	Sfx.play("roar", 0.0)
@@ -285,12 +267,41 @@ func clamp_to_arena(p: Vector2, r: float) -> Vector2:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	stage.shake(amount)
 
 
-func _update_shake(delta: float) -> void:
-	_shake = maxf(0.0, _shake - delta * 30.0)
-	_camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+## A few frames of near-freeze on impactful hits.
+func hitstop(duration: float) -> void:
+	if autoplay:
+		return
+	_hitstop_left = maxf(_hitstop_left, duration)
+	Engine.time_scale = 0.08
+
+
+func _update_hitstop(_delta: float) -> void:
+	if _hitstop_left <= 0.0:
+		return
+	# real time, not scaled time
+	_hitstop_left -= get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+	if _hitstop_left <= 0.0:
+		Engine.time_scale = 1.0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+## Logic point under the mouse cursor.
+func aim_point() -> Vector2:
+	return stage.ground_point(get_viewport().get_mouse_position(), AIM_HEIGHT)
+
+
+## Screen position just above a character's head, for speech bubbles.
+func screen_pos(who: Node2D) -> Vector2:
+	var h := 3.6
+	if who is Mouse:
+		h = 3.2 if who.is_king else 1.7
+	return stage.screen_pos(who.position, h)
 
 
 func hint(key: String) -> void:

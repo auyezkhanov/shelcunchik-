@@ -40,17 +40,40 @@ var _bot_roll_t := 4.0
 var _bot_rolled := 0
 
 
-const DRAW_SCALE := 1.2
+const FACE_HOLD := 0.35  # seconds the model keeps facing its throw direction
+const RIG_SCALE := 1.35
+
+var rig: NutcrackerRig
+var _face_dir := Vector2.DOWN
+var _face_hold := 0.0
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * DRAW_SCALE
-	var light := PointLight2D.new()
-	light.texture = Fx.light_texture()
-	light.texture_scale = 2.2
-	light.energy = 0.45
-	light.color = Color(1.0, 0.93, 0.8)
-	add_child(light)
+	rig = NutcrackerRig.new()
+	rig.scale = Vector3.ONE * RIG_SCALE
+	level.stage.entities.add_child(rig)
+	_sync_rig(0.0)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(rig):
+		rig.queue_free()
+
+
+func _process(delta: float) -> void:
+	_sync_rig(delta)
+
+
+func _sync_rig(delta: float) -> void:
+	_face_hold -= delta
+	if _face_hold <= 0.0 and vel.length() > 30.0:
+		_face_dir = vel.normalized()
+	rig.position = Stage.to3d(position)
+	var want := Stage.yaw_for(_face_dir)
+	rig.rotation.y = lerp_angle(rig.rotation.y, want, clampf(delta * 14.0, 0.0, 1.0)) if delta > 0.0 else want
+	var blink := _invuln > 0.0 and int(_invuln * 14.0) % 2 == 0
+	rig.visible = not blink
+	rig.animate(delta, clampf(vel.length() / SPEED, 0.0, 1.0), _throw_anim)
 
 
 func _physics_process(delta: float) -> void:
@@ -75,7 +98,6 @@ func _physics_process(delta: float) -> void:
 	_update_ball(input, delta)
 	if _ball == null and _fire_held() and _cooldown <= 0.0:
 		_throw(_aim_point())
-	queue_redraw()
 
 
 func _move_input() -> Vector2:
@@ -83,7 +105,7 @@ func _move_input() -> Vector2:
 
 
 func _aim_point() -> Vector2:
-	return _bot_aim if _bot else get_global_mouse_position()
+	return _bot_aim if _bot else level.aim_point()
 
 
 func _fire_held() -> bool:
@@ -118,7 +140,7 @@ func _bot_think(delta: float) -> void:
 		_bot_move = (-away + to_snow).normalized()
 	else:
 		_bot_move = (strafe + to_snow * (1.0 if snow < 12.0 else 0.3)).normalized()
-	_bot_aim = target.position + target.vel * 0.25 + Vector2(0, -12)
+	_bot_aim = target.position + target.vel * 0.25
 	_bot_fire = best < 480.0
 	_bot_roll_t -= delta
 	if _bot_roll:
@@ -151,8 +173,8 @@ func _best_snow_dir() -> Vector2:
 func _update_ball(input: Vector2, delta: float) -> void:
 	var holding := _roll_held()
 	if holding and _ball == null:
-		_ball = level.spawn_big_ball(position + Vector2(facing * 30, 6))
-		_roll_dir = Vector2(facing, 0)
+		_ball = level.spawn_big_ball(position + _face_dir * 30)
+		_roll_dir = _face_dir
 	if _ball == null:
 		return
 	if not is_instance_valid(_ball):
@@ -161,7 +183,7 @@ func _update_ball(input: Vector2, delta: float) -> void:
 	if input.length() > 0.1:
 		_roll_dir = input.normalized()
 	if holding:
-		_ball.push(position + _roll_dir * (_ball.radius + 18.0) + Vector2(0, 6), delta)
+		_ball.push(position + _roll_dir * (_ball.radius + 18.0), delta)
 	else:
 		var dir := (_aim_point() - _ball.position).normalized()
 		_ball.launch(dir if dir != Vector2.ZERO else _roll_dir)
@@ -174,7 +196,7 @@ func _gather(delta: float) -> void:
 		return
 	var moving := vel.length() > 30.0
 	var rate := GATHER_RATE if moving else GATHER_RATE * 0.35
-	var got: float = level.field.take(position + Vector2(0, 8), 22.0, rate * delta / 4.0)
+	var got: float = level.field.take(position, 22.0, rate * delta / 4.0)
 	if got > 0.0:
 		snow = minf(MAX_SNOW, snow + got * 4.0)
 		_empty_warned = false
@@ -197,7 +219,9 @@ func _throw(target: Vector2) -> void:
 	if dir == Vector2.ZERO:
 		dir = Vector2(facing, 0)
 	facing = signf(dir.x) if absf(dir.x) > 0.1 else facing
-	level.spawn_snowball(position + dir * 20 + Vector2(0, -18), dir)
+	_face_dir = dir
+	_face_hold = FACE_HOLD
+	level.spawn_snowball(position + dir * 20, dir)
 	Sfx.play("throw")
 
 
@@ -210,59 +234,7 @@ func hurt(from: Vector2) -> void:
 	hp_changed.emit(hp)
 	Sfx.play("hurt", 0.02)
 	level.shake(8.0)
-	Fx.burst(level.fx_layer, position + Vector2(0, -20), Color(0.9, 0.2, 0.25), 14)
+	Fx.burst(level.fx_layer, position, Color(0.95, 0.25, 0.3), 14, 160.0, 1.4)
 	if hp <= 0:
 		alive = false
 		died.emit()
-
-
-func _draw() -> void:
-	var blink := _invuln > 0.0 and int(_invuln * 14.0) % 2 == 0
-	var a := 0.35 if blink else 1.0
-	var bob := sin(_walk_t) * 2.0 if vel.length() > 30.0 else 0.0
-	var step := sin(_walk_t) * 4.0 if vel.length() > 30.0 else 0.0
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
-	# shadow
-	_ellipse(Vector2(0, 2), 20, 7, Color(0.05, 0.02, 0.1, 0.4 * a))
-	# legs + boots
-	draw_rect(Rect2(-9, -14 + step * 0.3, 7, 14), Color(0.95, 0.95, 0.98, a))
-	draw_rect(Rect2(2, -14 - step * 0.3, 7, 14), Color(0.95, 0.95, 0.98, a))
-	draw_rect(Rect2(-10, -3 + step * 0.3, 9, 5), Color(0.08, 0.08, 0.1, a))
-	draw_rect(Rect2(1, -3 - step * 0.3, 9, 5), Color(0.08, 0.08, 0.1, a))
-	# coat
-	var coat := Color(0.78, 0.1, 0.16, a)
-	draw_rect(Rect2(-12, -40 + bob, 24, 27), coat)
-	draw_rect(Rect2(-12, -18 + bob, 24, 4), Color(0.95, 0.8, 0.3, a))
-	for i in 3:
-		draw_circle(Vector2(0, -35 + i * 7 + bob), 1.8, Color(1.0, 0.85, 0.35, a))
-	# arms (throwing arm swings)
-	var arm_angle := -1.6 * _throw_anim
-	draw_set_transform(Vector2(10 * facing, -36 + bob), arm_angle * facing, Vector2(facing, 1.0))
-	draw_rect(Rect2(-3, 0, 6, 16), coat)
-	draw_circle(Vector2(0, 17), 3.5, Color(0.98, 0.86, 0.74, a))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
-	draw_rect(Rect2(-15, -38 + bob, 5, 16), coat)
-	# epaulettes
-	draw_circle(Vector2(-11, -39 + bob), 4, Color(1.0, 0.82, 0.3, a))
-	draw_circle(Vector2(11, -39 + bob), 4, Color(1.0, 0.82, 0.3, a))
-	# head
-	var skin := Color(0.98, 0.86, 0.74, a)
-	draw_rect(Rect2(-10, -60 + bob, 20, 20), skin)
-	# big nutcracker jaw + white beard
-	draw_rect(Rect2(-10, -46 + bob, 20, 7), Color(0.97, 0.97, 1.0, a))
-	draw_line(Vector2(-7, -47 + bob), Vector2(7, -47 + bob), Color(0.2, 0.05, 0.05, a), 2.0)
-	# eyes, cheeks, moustache
-	draw_circle(Vector2(4, -54 + bob), 2.0, Color(0.05, 0.05, 0.1, a))
-	draw_circle(Vector2(-3, -54 + bob), 2.0, Color(0.05, 0.05, 0.1, a))
-	draw_circle(Vector2(7, -50 + bob), 2.2, Color(1.0, 0.55, 0.55, a * 0.8))
-	draw_rect(Rect2(-4, -50 + bob, 12, 3), Color(0.97, 0.97, 1.0, a))
-	# tall hat
-	draw_rect(Rect2(-11, -80 + bob, 22, 22), Color(0.1, 0.1, 0.16, a))
-	draw_rect(Rect2(-11, -64 + bob, 22, 4), Color(1.0, 0.82, 0.3, a))
-	draw_rect(Rect2(-13, -60 + bob, 26, 3), Color(0.1, 0.1, 0.16, a))
-	draw_circle(Vector2(0, -74 + bob), 3, Color(1.0, 0.82, 0.3, a))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-func _ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
-	draw_colored_polygon(Fx.ellipse(c, rx, ry), col)

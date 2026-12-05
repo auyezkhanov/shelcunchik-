@@ -28,22 +28,37 @@ const MELT_RADIUS := 26.0
 const MELT_RATE := 1.4
 
 
-const DRAW_SCALE := 1.15
-
-## Menu art: drawn only, no HP bar.
-var portrait := false
+var rig: MouseRig
+var _face_dir := Vector2.DOWN
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * DRAW_SCALE
-	if has_candle:
-		var light := PointLight2D.new()
-		light.texture = Fx.light_texture()
-		light.texture_scale = 1.2
-		light.energy = 0.6
-		light.color = Color(1.0, 0.65, 0.3)
-		light.position = Vector2(22, -26)
-		add_child(light)
+	rig = MouseRig.new(is_king, has_candle)
+	level.stage.entities.add_child(rig)
+	_sync_rig(0.0)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(rig):
+		rig.queue_free()
+
+
+func _process(delta: float) -> void:
+	_sync_rig(delta)
+
+
+func _sync_rig(delta: float) -> void:
+	if vel.length() > 15.0:
+		_face_dir = vel.normalized()
+	if state == State.WINDUP:
+		_face_dir = _dash_dir
+	rig.position = Stage.to3d(position)
+	var want := Stage.yaw_for(_face_dir)
+	rig.rotation.y = lerp_angle(rig.rotation.y, want, clampf(delta * 10.0, 0.0, 1.0)) if delta > 0.0 else want
+	if is_king:
+		rig.set_crowns(crowns_left)
+	var dash := Vector3(_dash_dir.x, 0, _dash_dir.y) if state == State.WINDUP else Vector3.ZERO
+	rig.animate(delta, clampf(vel.length() / 120.0, 0.0, 1.0), dash)
 
 
 func setup_king(king_hp: float, crowns: int) -> void:
@@ -80,7 +95,6 @@ func _physics_process(delta: float) -> void:
 	position = level.clamp_to_arena(position, radius)
 	if player.alive and position.distance_to(player.position) < radius + 14.0:
 		player.hurt(position)
-	queue_redraw()
 
 
 func _chase(delta: float, player) -> void:
@@ -124,7 +138,6 @@ func _flee(delta: float) -> void:
 	position += vel * delta
 	if position.y < -80:
 		queue_free()
-	queue_redraw()
 
 
 func hit(damage: float, dir: Vector2) -> void:
@@ -132,6 +145,7 @@ func hit(damage: float, dir: Vector2) -> void:
 		return
 	hp -= damage
 	_flash = 1.0
+	rig.punch()
 	vel += dir * (120.0 if is_king else 260.0)
 	if hp <= 0.0:
 		_on_defeated()
@@ -153,76 +167,7 @@ func _on_defeated() -> void:
 		defeated.emit(self)
 		return
 	Sfx.play("die", 0.1)
-	Fx.burst(level.fx_layer, position + Vector2(0, -10), Color(0.75, 0.75, 0.8), 16)
+	Fx.burst(level.fx_layer, position, Color(0.72, 0.7, 0.8), 18, 200.0, 0.5)
+	level.hitstop(0.05)
 	defeated.emit(self)
 	queue_free()
-
-
-func _draw() -> void:
-	var s := 2.1 if is_king else 1.0
-	var flash := Color(1, 1, 1, _flash)
-	var dir := signf(vel.x) if absf(vel.x) > 5.0 else 1.0
-	var hop := absf(sin(_t * 12.0)) * 3.0 * s if vel.length() > 20.0 else 0.0
-	if state == State.WINDUP:
-		hop = sin(_t * 60.0) * 2.0
-		draw_line(Vector2.ZERO, _dash_dir * 140.0, Color(1, 0.2, 0.2, 0.45), 6.0)
-	draw_colored_polygon(Fx.ellipse(Vector2(0, 2), 17 * s, 6.5 * s), Color(0.05, 0.02, 0.1, 0.4))
-	draw_set_transform(Vector2(0, -hop), 0.0, Vector2(dir, 1.0))
-	var fur := Color(0.55, 0.53, 0.6) if not is_king else Color(0.42, 0.38, 0.48)
-	# tail
-	var tail := PackedVector2Array()
-	for i in 8:
-		var k := i / 7.0
-		tail.append(Vector2(-12 * s - k * 16 * s, -6 * s + sin(_t * 8.0 + k * 3.0) * 4 * s))
-	draw_polyline(tail, Color(0.9, 0.6, 0.65), 2.0 * s)
-	# king cape
-	if is_king:
-		draw_colored_polygon(PackedVector2Array([Vector2(-16 * s, -24 * s), Vector2(10 * s, -26 * s), Vector2(14 * s, -2 * s), Vector2(-20 * s, -2 * s)]), Color(0.45, 0.08, 0.35))
-	# body
-	draw_colored_polygon(Fx.ellipse(Vector2(0, -10 * s), 15 * s, 11 * s), fur)
-	draw_colored_polygon(Fx.ellipse(Vector2(2 * s, -7 * s), 8 * s, 6 * s), fur.lightened(0.25))
-	# head
-	draw_colored_polygon(Fx.ellipse(Vector2(12 * s, -20 * s), 9 * s, 8 * s), fur)
-	draw_colored_polygon(Fx.ellipse(Vector2(20 * s, -18 * s), 5 * s, 3.5 * s), fur)
-	draw_circle(Vector2(25 * s, -18 * s), 2.2 * s, Color(0.15, 0.08, 0.1))
-	# ears
-	draw_circle(Vector2(8 * s, -29 * s), 5 * s, fur)
-	draw_circle(Vector2(8 * s, -29 * s), 3 * s, Color(0.95, 0.65, 0.7))
-	draw_circle(Vector2(15 * s, -28 * s), 4.5 * s, fur)
-	draw_circle(Vector2(15 * s, -28 * s), 2.6 * s, Color(0.95, 0.65, 0.7))
-	# eye
-	draw_circle(Vector2(16 * s, -21 * s), 1.8 * s, Color(0.85, 0.1, 0.1) if is_king else Color(0.05, 0.05, 0.08))
-	# whiskers
-	draw_line(Vector2(22 * s, -17 * s), Vector2(30 * s, -20 * s), Color(0.2, 0.2, 0.2), 1.0)
-	draw_line(Vector2(22 * s, -16 * s), Vector2(30 * s, -14 * s), Color(0.2, 0.2, 0.2), 1.0)
-	if has_candle:
-		draw_rect(Rect2(19, -30, 5, 14), Color(0.98, 0.95, 0.85))
-		var fl := 1.0 + sin(_t * 25.0) * 0.15
-		draw_colored_polygon(Fx.ellipse(Vector2(21.5, -35), 3.5 * fl, 6 * fl), Color(1.0, 0.7, 0.2))
-		draw_colored_polygon(Fx.ellipse(Vector2(21.5, -34), 1.8, 3.2), Color(1.0, 0.95, 0.7))
-	if is_king:
-		_draw_crowns(s)
-	if _flash > 0.0:
-		draw_colored_polygon(Fx.ellipse(Vector2(4 * s, -12 * s), 20 * s, 14 * s), flash * Color(1, 1, 1, 0.7))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if is_king and state != State.FLEE and not portrait:
-		_draw_hp_bar()
-
-
-func _draw_crowns(s: float) -> void:
-	var n := maxi(crowns_left, 0)
-	for i in n:
-		var x := (i - (n - 1) / 2.0) * 7.0 + 10.0
-		var base := Vector2(x * s * 0.55 + 4 * s, -36 * s)
-		var w := 6.0
-		draw_colored_polygon(PackedVector2Array([
-			base + Vector2(-w, 0), base + Vector2(-w, -8), base + Vector2(-w * 0.5, -4),
-			base + Vector2(0, -10), base + Vector2(w * 0.5, -4), base + Vector2(w, -8), base + Vector2(w, 0)
-		]), Color(1.0, 0.8, 0.25))
-
-
-func _draw_hp_bar() -> void:
-	var w := 90.0
-	var y := -110.0
-	draw_rect(Rect2(-w / 2 - 2, y - 2, w + 4, 10), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(-w / 2, y, w * clampf(hp / max_hp, 0.0, 1.0), 6), Color(0.9, 0.2, 0.3))
