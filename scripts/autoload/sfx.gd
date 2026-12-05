@@ -240,6 +240,8 @@ func _build_sounds() -> void:
 	_sounds["dash"] = _synth(0.35, func(t, _i): return randf_range(-1, 1) * sin(PI * t / 0.35) * 0.35)
 	_sounds["build"] = _crunch(0.22, 0.5, 26.0)
 	_sounds["crumble"] = _crunch(0.45, 0.45, 9.0)
+	_sounds["pickup"] = _chime([1318.5, 1760.0], 0.045, 0.35)
+	_sounds["splash"] = _crunch(0.5, 0.35, 6.0)
 	_sounds["wave"] = _chime([659.3, 987.8], 0.08, 0.7)
 	_sounds["win"] = _chime([523.3, 659.3, 784.0, 1046.5, 1318.5], 0.11, 1.6)
 	_sounds["lose"] = _chime([392.0, 311.1, 261.6, 196.0], 0.22, 1.4, 2.5)

@@ -12,6 +12,8 @@ uniform vec2 cells = vec2(80.0, 45.0);
 uniform vec2 size_m = vec2(32.0, 18.0);
 uniform float snow_h = 0.55;
 uniform float bank_h = 0.55;
+// the sled run: the snow slides toward the camera by this many cells (the banks stay put)
+uniform float scroll = 0.0;
 
 varying vec2 v_uv;
 
@@ -51,9 +53,14 @@ float bank(vec2 uv) {
 	return smoothstep(2.6, 0.0, edge_cells(uv));
 }
 
+vec2 scrolled(vec2 uv) {
+	return uv - vec2(0.0, scroll / cells.y);
+}
+
 float height_at(vec2 uv) {
-	float depth = textureLod(data, uv, 0.0).r;
-	float drift = smoothstep(0.04, 1.0, depth) * snow_h * (0.8 + 0.4 * noise(uv * cells * 0.9));
+	vec2 suv = scrolled(uv);
+	float depth = textureLod(data, suv, 0.0).r;
+	float drift = smoothstep(0.04, 1.0, depth) * snow_h * (0.8 + 0.4 * noise(suv * cells * 0.9));
 	float b = bank(uv);
 	return max(drift, b * bank_h * (1.0 + 0.25 * noise(uv * cells * 0.6) * (1.0 - b)));
 }
@@ -84,7 +91,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = v_uv;
+	vec2 uv = scrolled(v_uv);
 	vec2 p = uv * size_m;
 	// a little noise in the lookup breaks up the remaining regularity of the cell grid
 	vec2 warp = (vec2(noise(p * 0.9), noise(p * 0.9 + 17.3)) - 0.5) * 1.2 / cells;
@@ -92,7 +99,7 @@ void fragment() {
 	float ao = v_ao;
 
 	float f = noise(p * 1.3) * 0.65 + noise(p * 2.7) * 0.35;
-	float fresh = max(smoothstep(0.16, 0.36, d.r + (f - 0.5) * 0.22), bank(uv));
+	float fresh = max(smoothstep(0.16, 0.36, d.r + (f - 0.5) * 0.22), bank(v_uv));
 	float packed = smoothstep(0.0, 0.1, d.r + (f - 0.5) * 0.08);
 
 	// big-shape normal tilted by the fine relief (three cheap samples)

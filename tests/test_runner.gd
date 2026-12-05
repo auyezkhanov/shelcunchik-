@@ -41,20 +41,21 @@ func near(a: float, b: float, eps: float = 0.001) -> bool:
 
 func test_levels_are_complete_and_get_harder() -> bool:
 	check(Levels.DATA.size() == 7, "seven levels, one per crown")
+	var modes := {}
 	var prev_king := 0.0
-	var prev_mice := 0
 	for i in Levels.DATA.size():
 		var cfg: Dictionary = Levels.get_level(i + 1)
-		for key in ["ground", "ground2", "tint", "coverage", "regen", "waves", "mouse_hp", "mouse_speed", "king_hp", "prop"]:
+		for key in ["mode", "ground", "ground2", "tint", "coverage", "regen", "waves", "mouse_hp", "mouse_speed", "king_hp", "prop"]:
 			check(cfg.has(key), "level %d has %s" % [i + 1, key])
-		var mice := 0
+		modes[cfg["mode"]] = true
 		for w in cfg["waves"]:
 			check(int(w) > 0, "level %d: waves are positive" % (i + 1))
-			mice += int(w)
-		check(cfg["king_hp"] >= prev_king, "level %d: king is not weaker than before" % (i + 1))
-		check(mice >= prev_mice, "level %d: no fewer mice than before" % (i + 1))
-		prev_king = cfg["king_hp"]
-		prev_mice = mice
+		if cfg["mode"] == "battle":
+			check(cfg["king_hp"] >= prev_king, "level %d: the King is not weaker than before" % (i + 1))
+			prev_king = cfg["king_hp"]
+			check(not cfg["waves"].is_empty() or cfg.get("summon", 0.0) > 0.0, "level %d: a boss with no waves calls for help" % (i + 1))
+	check(modes.size() == 6, "six different mini-games (the battle opens and closes)")
+	check(Levels.get_level(7)["waves"].is_empty(), "the finale is the boss fight")
 	check(Levels.get_level(99) == Levels.DATA[6], "out-of-range level clamps to the last")
 	return true
 

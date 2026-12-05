@@ -8,10 +8,12 @@ const GROW_PER_PX := 0.07  # growth factor per unit of snow picked up
 const LAUNCH_SPEED := 560.0
 const FRICTION := 260.0
 
+
 var level
 var radius := MIN_R
 var rolling := true  # true while held by the player
 var vel := Vector2.ZERO
+var friction := FRICTION
 var _hit: Array = []
 var _view: Node3D
 var _ball: Node3D
@@ -67,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	var moved := vel * delta
 	position += moved
 	var speed := vel.length()
-	speed = maxf(0.0, speed - FRICTION * delta)
+	speed = maxf(0.0, speed - friction * delta)
 	vel = vel.normalized() * speed
 	_sync(moved)
 	for m in level.mice.duplicate():

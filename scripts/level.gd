@@ -1,6 +1,7 @@
 class_name Level
 extends Node2D
-## One arena: snow field, waves of mice, then the Mouse King and his crown.
+## One arena: the snow field, the Nutcracker, the HUD and effects, shared by every
+## mini-game. The rules of the mini-game itself live in `mode` (see scripts/modes).
 ## Logic runs in 2D "logic pixels"; Stage renders it all in 3D.
 
 signal finished(win: bool, stats: Dictionary)
@@ -12,17 +13,15 @@ const AUTO_AIM_FORWARD := 260.0
 ## On-screen stick and buttons (visible only in touch mode).
 var touch: TouchControls
 
-enum Phase { INTRO, WAVES, BREATHER, KING, CROWN, DONE }
+enum Phase { INTRO, PLAY, DONE }
 
 const ARENA := Rect2(24, 72, 1232, 628)
 const SPAWNS := [Vector2(70, 130), Vector2(1210, 130), Vector2(70, 650), Vector2(1210, 650), Vector2(640, 100)]
-const SPAWN_INTERVAL := 0.7
 const INTRO_TIME := 2.2
 const FADE_IN_TIME := 0.9
 const FINISH_DELAY := 1.6
 const SPAWN_CLEAR_RADIUS := 44.0
 const AIM_LOOKAHEAD_PX := 160.0
-const BREATHER_TIME := 2.5
 const AIM_HEIGHT := 0.9  # the mouse cursor aims at this height above the ground
 
 var level_num := 1
@@ -38,32 +37,49 @@ var stage: Stage
 var king: Mouse = null
 var hud: Hud
 var crown_node: Node2D = null
+var mode: Mode
+var elapsed := 0.0
+var kills := 0
+## Where the Nutcracker may walk (a mini-game can narrow it, e.g. the bowling line).
+var player_bounds := ARENA
 var autoplay := OS.get_cmdline_user_args().has("--autoplay")
 
 var _entities: Node2D
 var _hitstop_left := 0.0
 var _phase := Phase.INTRO
 var _phase_t := 0.0
-var _wave := 0
-var _to_spawn := 0
-var _spawn_t := 0.0
-var _spawned_in_wave := 0
-var _elapsed := 0.0
-var _kills := 0
 var _hints_shown: Dictionary = {}
-var _throw_hint_done := false
 
 
 func setup(n: int) -> void:
 	level_num = n
 	cfg = Levels.get_level(n)
+	mode = _make_mode(cfg.get("mode", "battle"))
+	mode.level = self
+	mode.name = "Mode"
+	add_child(mode)
+
+
+static func _make_mode(kind: String) -> Mode:
+	match kind:
+		"bowling":
+			return BowlingMode.new()
+		"crossing":
+			return CrossingMode.new()
+		"rink":
+			return RinkMode.new()
+		"fortress":
+			return FortressMode.new()
+		"sled":
+			return SledMode.new()
+	return BattleMode.new()
 
 
 func _ready() -> void:
 	_build_world()
 	_build_overlays()
 	hud.show_title(Loc.t("level_%d" % level_num), level_num)
-	hint("hint_move")
+	hint(mode.intro_hint())
 
 
 func _build_world() -> void:
@@ -73,6 +89,7 @@ func _build_world() -> void:
 	field.visible = false  # the Stage terrain shader draws it in 3D
 	for s in SPAWNS:
 		field.take(s, SPAWN_CLEAR_RADIUS, 999.0)
+	mode.prepare_field(field)
 	add_child(field)
 	stage = Stage.new()
 	add_child(stage)
@@ -87,6 +104,7 @@ func _build_world() -> void:
 	player.position = Vector2(640, 420)
 	_entities.add_child(player)
 	player.died.connect(_on_player_died)
+	mode.setup_player(player)
 
 
 func _build_overlays() -> void:
@@ -146,130 +164,68 @@ void fragment() {
 
 func _process(delta: float) -> void:
 	_update_hitstop(delta)
-	# frame the boss together with the player; otherwise look a bit ahead, where mice come from
-	# look a little toward where the player aims; frame the boss together with the player
 	var aim: Vector2 = player._aim_point()
-	var focus := player.position + (aim - player.position).limit_length(AIM_LOOKAHEAD_PX) * 0.25 + Vector2(0, -30)
-	if king != null and is_instance_valid(king) and king.state != Mouse.State.FLEE:
-		focus = player.position.lerp(king.position, 0.4)
+	var focus = mode.camera_focus()
+	if focus == null:
+		# look a little toward where the player aims; frame the boss together with the player
+		focus = player.position + (aim - player.position).limit_length(AIM_LOOKAHEAD_PX) * 0.25 + Vector2(0, -30)
+		if king != null and is_instance_valid(king) and king.state != Mouse.State.FLEE:
+			focus = player.position.lerp(king.position, 0.4)
 	stage.follow(focus)
-	stage.set_reticle(aim, player.alive and _phase != Phase.DONE)
+	stage.set_reticle(aim, player.alive and _phase != Phase.DONE and player.can_throw)
 	if _phase == Phase.DONE:
 		return
-	_elapsed += delta
+	elapsed += delta
 	_phase_t += delta
-	match _phase:
-		Phase.INTRO:
-			if _phase_t >= INTRO_TIME:
-				if OS.get_cmdline_user_args().has("--king"):
-					_spawn_king()  # dev shortcut for testing the boss
-				else:
-					_start_wave(0)
-		Phase.WAVES:
-			_tick_spawning(delta)
-			if not _throw_hint_done and _elapsed > 4.0:
-				_throw_hint_done = true
-				hint(cfg.get("hint", "hint_throw"))
-			if _to_spawn == 0 and mice.is_empty():
-				if _wave + 1 < cfg["waves"].size():
-					_start_wave(_wave + 1)
-				else:
-					_start_breather()
-		Phase.BREATHER:
-			if _phase_t >= BREATHER_TIME:
-				_spawn_king()
-	hud.set_time(_elapsed)
-
-
-## A short calm before the boss: banner, rumble, fresh snow to restock.
-func _start_breather() -> void:
-	_phase = Phase.BREATHER
-	_phase_t = 0.0
-	hud.show_banner(Loc.t("king_coming"))
-	shake(3.0)
-	for i in 10:
-		field.add(Vector2(randf_range(arena.position.x + 60, arena.end.x - 60), randf_range(arena.position.y + 60, arena.end.y - 60)), 40.0, 0.7)
-
-
-func _start_wave(i: int) -> void:
-	_wave = i
-	_phase = Phase.WAVES
-	_phase_t = 0.0
-	_to_spawn = cfg["waves"][i]
-	_spawned_in_wave = 0
-	_spawn_t = 0.3
-	hud.show_banner(Loc.t("wave") % (i + 1))
-	Sfx.play("wave", 0.0, -4.0)
-	_log("wave %d (%d mice)" % [i + 1, _to_spawn])
-
-
-func _tick_spawning(delta: float) -> void:
-	if _to_spawn <= 0:
+	if _phase == Phase.INTRO:
+		if _phase_t >= INTRO_TIME:
+			_phase = Phase.PLAY
+			mode.start()
 		return
-	_spawn_t -= delta
-	if _spawn_t > 0.0:
-		return
-	_spawn_t = SPAWN_INTERVAL
-	_to_spawn -= 1
+	mode.tick(delta)
+	hud.set_time(elapsed)
+
+
+func add_entity(n: Node2D) -> void:
+	_entities.add_child(n)
+
+
+## A mouse soldier with this level's toughness and speed.
+func spawn_mouse(at: Vector2, candle: bool = false) -> Mouse:
 	var m := Mouse.new()
 	m.level = self
 	m.hp = cfg["mouse_hp"]
 	m.max_hp = m.hp
 	m.speed = cfg["mouse_speed"] * randf_range(0.85, 1.15)
-	m.position = SPAWNS[randi() % SPAWNS.size()]
-	# teach before testing: the first wave brings exactly one candle mouse (the first one)
-	var candle_ratio := float(cfg.get("candle", 0.0))
-	m.has_candle = (_spawned_in_wave == 0) if (_wave == 0 and candle_ratio > 0.0) else randf() < candle_ratio
-	_spawned_in_wave += 1
+	m.position = at
+	m.has_candle = candle
 	m.defeated.connect(_on_mouse_defeated)
 	mice.append(m)
 	_entities.add_child(m)
-
-
-func _spawn_king() -> void:
-	_phase = Phase.KING
-	var k := Mouse.new()
-	k.level = self
-	k.setup_king(cfg["king_hp"], 8 - level_num)
-	k.position = Vector2(640, 110)
-	k.defeated.connect(_on_king_defeated)
-	king = k
-	mice.append(k)
-	_entities.add_child(k)
-	Sfx.play("roar", 0.0)
-	Sfx.play_music("boss")
-	shake(6.0)
-	hud.show_banner(Loc.t("king"))
-	hint("hint_king")
-	say(k, Loc.t("king_intro"))
-	_log("king spawned, hp %.0f" % k.hp)
+	return m
 
 
 func _on_mouse_defeated(m: Mouse) -> void:
 	mice.erase(m)
-	_kills += 1
+	kills += 1
+	mode.on_mouse_defeated(m)
 
 
-func _on_king_defeated(k: Mouse) -> void:
-	mice.erase(k)
-	_phase = Phase.CROWN
-	for m in mice.duplicate():
-		if is_instance_valid(m):
-			m._on_defeated()
+## The crown of this level appears; picking it up wins.
+func drop_crown(at: Vector2) -> void:
 	var c := Crown.new()
 	c.level = self
-	c.position = clamp_to_arena(k.position + Vector2(0, 30), 40.0)
+	c.position = clamp_to_arena(at, 40.0)
 	c.picked.connect(_on_crown_picked)
 	_entities.add_child(c)
 	crown_node = c
 	hint("hint_crown")
-	_log("king defeated, crown dropped")
 
 
 func _on_crown_picked() -> void:
 	say(player, Loc.t("nut_shout"))
 	hud.add_crown()
-	_finish(true)
+	finish(true)
 
 
 func _on_snow_changed(value: float, max_value: float) -> void:
@@ -280,10 +236,19 @@ func _on_snow_changed(value: float, max_value: float) -> void:
 
 
 func _on_player_died() -> void:
-	_finish(false)
+	finish(false)
 
 
-func _finish(win: bool) -> void:
+## True once the intro is over and until the level ends.
+func is_playing() -> bool:
+	return _phase == Phase.PLAY
+
+
+func is_done() -> bool:
+	return _phase == Phase.DONE
+
+
+func finish(win: bool) -> void:
 	if _phase == Phase.DONE:
 		return
 	_phase = Phase.DONE
@@ -294,16 +259,22 @@ func _finish(win: bool) -> void:
 		hitstop(0.15)
 		stage.zoom_punch()
 		shake(8.0)
-	var time_bonus := maxi(0, 240 - int(_elapsed)) * 2
-	var score := _kills * 10 + (150 + time_bonus + player.hp * 40 if win else 0)
-	var stats := {"score": score, "time": _elapsed, "kills": _kills, "level": level_num}
-	_log("finished win=%s score=%d time=%.1fs kills=%d hp=%d balls_rolled=%d walls=%d" % [win, score, _elapsed, _kills, player.hp, player._bot_rolled, walls_built])
+	var score := mode.score(win)
+	var stats := {"score": score, "time": elapsed, "kills": kills, "level": level_num}
+	log_bot("finished win=%s score=%d time=%.1fs kills=%d hp=%d balls_rolled=%d walls=%d" % [win, score, elapsed, kills, player.hp, player._bot_rolled, walls_built])
 	var t := Timer.new()
 	t.one_shot = true
 	t.wait_time = FINISH_DELAY
 	t.timeout.connect(func(): finished.emit(win, stats))
 	add_child(t)
 	t.start()
+
+
+## Snow, ice and a splash where something falls into water.
+func splash(at: Vector2) -> void:
+	Fx.burst(fx_layer, at, Color(0.45, 0.65, 0.95), 16, 180.0, 0.3)
+	Sfx.play("splash", 0.15)
+	shake(3.0)
 
 
 func spawn_snowball(pos: Vector2, dir: Vector2, distance: float = INF) -> void:
@@ -331,7 +302,13 @@ func spawn_big_ball(pos: Vector2) -> BigBall:
 	b.level = self
 	b.position = pos
 	_entities.add_child(b)
+	mode.on_big_ball(b)
 	return b
+
+
+func clamp_player(p: Vector2, r: float) -> Vector2:
+	var b := player_bounds
+	return Vector2(clampf(p.x, b.position.x + r, b.end.x - r), clampf(p.y, b.position.y + r, b.end.y - r / 2))
 
 
 func clamp_to_arena(p: Vector2, r: float) -> Vector2:
@@ -411,9 +388,9 @@ func hint_once(key: String) -> void:
 		hint(key)
 
 
-func _log(msg: String) -> void:
+func log_bot(msg: String) -> void:
 	if autoplay:
-		print("[autoplay L%d %.1fs] %s" % [level_num, _elapsed, msg])
+		print("[autoplay L%d %.1fs] %s" % [level_num, elapsed, msg])
 
 
 func say(who: Node2D, text: String) -> void:

@@ -26,6 +26,8 @@ const BANK_H := 0.55
 const VALLEY_FAR := 110.0
 const VALLEY_STEP := 2.0  # metres between valley vertices
 
+## The arena snow material (mini-games set its `scroll` uniform).
+var terrain_material: ShaderMaterial
 var camera: Camera3D
 var entities: Node3D
 var _trauma := 0.0  # 0..1; shake strength is trauma squared
@@ -249,6 +251,7 @@ func _add_terrain(cfg: Dictionary, field: SnowField) -> void:
 	m.set_shader_parameter("size_m", size)
 	m.set_shader_parameter("snow_h", SNOW_HEIGHT)
 	m.set_shader_parameter("bank_h", BANK_H)
+	terrain_material = m
 	var mi := MeshInstance3D.new()
 	mi.mesh = plane
 	mi.material_override = m

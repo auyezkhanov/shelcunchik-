@@ -24,6 +24,10 @@ var _state_t := 0.0
 var _dash_dir := Vector2.ZERO
 var _said_half := false
 var has_candle := false
+## Pins (bowling) and the like: stands still and does not bite.
+var passive := false
+## Seconds between the King's charges (randomised a little each time).
+var dash_every := 3.0
 
 const MELT_RADIUS := 26.0
 const CHEW_DPS_MUL := SnowWall.CHEW_DPS
@@ -81,6 +85,10 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 6.0)
 	_stun = maxf(0.0, _stun - delta)
 	var player = level.player
+	if passive:
+		vel = vel.lerp(Vector2.ZERO, clampf(6.0 * delta, 0.0, 1.0))
+		position += vel * delta
+		return
 	if state == State.FLEE:
 		_flee(delta)
 		return
@@ -102,7 +110,7 @@ func _physics_process(delta: float) -> void:
 	_collide_walls(delta)
 	position = level.clamp_to_arena(position, radius)
 	if player.alive and position.distance_to(player.position) < radius + 14.0:
-		player.hurt(position)
+		level.mode.on_mouse_touch(self)
 
 
 func _collide_walls(delta: float) -> void:
@@ -118,7 +126,7 @@ func _collide_walls(delta: float) -> void:
 
 
 func _chase(delta: float, player) -> void:
-	var to: Vector2 = (player.position - position).normalized()
+	var to: Vector2 = (level.mode.mouse_target(self) - position).normalized()
 	var side := to.orthogonal() * sin(_t * 3.0 + _wobble) * 0.45
 	var desired := (to + side).normalized() * speed
 	var grip := 1.0 if level.field.is_ice(position) else 6.0  # mice slide on ice
@@ -152,7 +160,7 @@ func _king_logic(delta: float, player) -> void:
 			if _state_t > 0.42:
 				state = State.CHASE
 				_state_t = 0.0
-				_dash_timer = randf_range(2.4, 3.6)
+				_dash_timer = dash_every * randf_range(0.8, 1.2)
 
 
 func _flee(delta: float) -> void:
@@ -179,6 +187,16 @@ func hit(damage: float, dir: Vector2) -> void:
 	if is_king and not _said_half and hp <= max_hp * 0.5:
 		_said_half = true
 		level.say(self, Loc.t("king_half"))
+
+
+## Fell into water: gone with a splash (the King just loses a crown's worth of pride).
+func drown() -> void:
+	if is_king:
+		hit(max_hp * 0.25, Vector2.UP)
+		return
+	Sfx.play("squeak", 0.1)
+	defeated.emit(self)
+	queue_free()
 
 
 func _on_defeated() -> void:

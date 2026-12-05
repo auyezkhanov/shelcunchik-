@@ -55,6 +55,11 @@ var depth := PackedFloat32Array()
 var water := PackedFloat32Array()
 var ice := PackedFloat32Array()
 var regen_rate := 0.0  # depth per second on bare ground (snowfall)
+## Meltwater refreezes into ice (on by default). Rivers keep flowing: switch it off.
+var freeze_water := true
+## River cells: ice made here by snowballs thaws back into water at this rate per second.
+var river := PackedByteArray()
+var thaw_rate := 0.0
 
 var _img: Image
 var _tex: ImageTexture
@@ -111,7 +116,13 @@ func _process(delta: float) -> void:
 
 func _simulate(dt: float) -> void:
 	for i in depth.size():
-		if water[i] > 0.0:
+		if thaw_rate > 0.0 and river.size() > 0 and river[i] == 1:
+			if ice[i] > 0.0:
+				ice[i] = maxf(0.0, ice[i] - thaw_rate * dt)
+				water[i] = 1.0 - ice[i]
+				_dirty = true
+			continue
+		if water[i] > 0.0 and freeze_water:
 			var f := minf(water[i], FREEZE_RATE * dt)
 			water[i] -= f
 			ice[i] = minf(1.0, ice[i] + f)
@@ -187,6 +198,84 @@ func snow_at(pos: Vector2) -> float:
 	if x < 0 or y < 0 or x >= cols or y >= rows:
 		return 0.0
 	return depth[y * cols + x]
+
+
+func is_water(pos: Vector2) -> bool:
+	var x := int(pos.x / CELL)
+	var y := int(pos.y / CELL)
+	if x < 0 or y < 0 or x >= cols or y >= rows:
+		return false
+	var i := y * cols + x
+	return water[i] > 0.5 and ice[i] < 0.5
+
+
+## Snow thrown on water freezes it into a floe (river cells thaw back later).
+func freeze(pos: Vector2, radius: float) -> void:
+	for i in _cells_in(pos, radius):
+		if water[i] > 0.0 or ice[i] > 0.0:
+			ice[i] = 1.0
+			water[i] = 0.0
+	_dirty = true
+
+
+## Paints a cell rectangle (in cells) with a fixed state, for mini-game layouts.
+func paint(cell_rect: Rect2i, snow: float, wet: float, frozen: float, is_river: bool = false) -> void:
+	if river.size() != depth.size():
+		river.resize(depth.size())
+	for y in range(maxi(0, cell_rect.position.y), mini(rows, cell_rect.end.y)):
+		for x in range(maxi(0, cell_rect.position.x), mini(cols, cell_rect.end.x)):
+			var i := y * cols + x
+			depth[i] = snow
+			water[i] = wet
+			ice[i] = frozen
+			river[i] = 1 if is_river else 0
+	_dirty = true
+
+
+## Paints a disc of cells (centre and radius in logic px).
+func paint_disc(pos: Vector2, radius: float, snow: float, wet: float, frozen: float, is_river: bool = false) -> void:
+	if river.size() != depth.size():
+		river.resize(depth.size())
+	for i in _cells_in(pos, radius):
+		depth[i] = snow
+		water[i] = wet
+		ice[i] = frozen
+		river[i] = 1 if is_river else 0
+	_dirty = true
+
+
+## Slides ice along rows [first, first+count) by one cell (+1 right, -1 left): a river
+## carrying its floes. Water fills in behind; ice leaving the field is gone.
+func shift_rows(first: int, count: int, dir: int) -> void:
+	for y in range(first, mini(rows, first + count)):
+		var row := y * cols
+		if dir > 0:
+			for x in range(cols - 1, 0, -1):
+				ice[row + x] = ice[row + x - 1]
+			ice[row] = 0.0
+		else:
+			for x in range(0, cols - 1):
+				ice[row + x] = ice[row + x + 1]
+			ice[row + cols - 1] = 0.0
+		for x in cols:
+			water[row + x] = 1.0 - ice[row + x]
+	_dirty = true
+
+
+## Moves the whole field one row toward the bottom (the sled run) and fills the new top
+## row with `fill.call(x)` -> snow depth.
+func scroll_down(fill: Callable) -> void:
+	var row := PackedFloat32Array()
+	row.resize(cols)
+	for x in cols:
+		row[x] = fill.call(x)
+	var zeros := PackedFloat32Array()
+	zeros.resize(cols)
+	var n := cols * rows
+	depth = row + depth.slice(0, n - cols)
+	water = zeros + water.slice(0, n - cols)
+	ice = zeros + ice.slice(0, n - cols)
+	_dirty = true
 
 
 func is_ice(pos: Vector2) -> bool:

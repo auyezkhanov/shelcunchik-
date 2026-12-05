@@ -57,6 +57,76 @@ const S := {
 	"king_flee": {"ru": "Корон ещё %d! Я вернусь!", "kk": "Әлі %d тәж менде! Мен қайтамын!", "en": "I still have %d crowns! I'll be back!"},
 	"king_flee_last": {"ru": "Нет... моя последняя корона!", "kk": "Жоқ... соңғы тәжім!", "en": "No... my last crown!"},
 	"nut_shout": {"ru": "За Мари!", "kk": "Мари үшін!", "en": "For Marie!"},
+	"king_rage": {"ru": "Король в ярости!", "kk": "Патша ашуланды!", "en": "The King is furious!"},
+	"king_summon": {"ru": "Ко мне, мои мыши!", "kk": "Маған келіңдер, тышқандарым!", "en": "To me, my mice!"},
+	# ---------- mini-games ----------
+	"time_up": {"ru": "Время вышло!", "kk": "Уақыт бітті!", "en": "Time's up!"},
+	"hint_bowling": {
+		"ru": "Снежный боулинг! Зажми правую кнопку и кати ком по снегу — он растёт. Отпусти — и он полетит в мышей-кегли.",
+		"kk": "Қар боулингі! Оң батырманы басып, кесекті қармен домалат — ол үлкейеді. Жіберсең — тышқан-кегльдерге ұшады.",
+		"en": "Snow bowling! Hold the right mouse button and roll a ball over the snow - it grows. Let go to send it at the mouse pins."},
+	"hint_bowling_touch": {
+		"ru": "Снежный боулинг! Держи кнопку кома и кати его по снегу — он растёт. Отпусти — и он полетит в мышей-кегли.",
+		"kk": "Қар боулингі! Кесек батырмасын ұстап, қармен домалат — ол үлкейеді. Жіберсең — тышқан-кегльдерге ұшады.",
+		"en": "Snow bowling! Hold the ball button and roll it over the snow - it grows. Let go to send it at the mouse pins."},
+	"bowling_frame": {"ru": "Фрейм %d из %d", "kk": "%d / %d фрейм", "en": "Frame %d of %d"},
+	"bowling_ball": {"ru": "бросок %d/%d", "kk": "лақтыру %d/%d", "en": "ball %d/%d"},
+	"bowling_strike": {"ru": "Страйк!", "kk": "Страйк!", "en": "Strike!"},
+	"bowling_spare": {"ru": "Спэр!", "kk": "Спэр!", "en": "Spare!"},
+	"bowling_won": {"ru": "Сбито кеглей: %d!", "kk": "Құлаған кегль: %d!", "en": "%d pins down!"},
+	"bowling_lost": {"ru": "Сбито %d из %d — мало…", "kk": "%d / %d — аз…", "en": "%d of %d - not enough…"},
+	"hint_crossing": {
+		"ru": "Корона на том берегу! Кидай снежки в ручей — вода замёрзнет в льдину. Прыгай по льдинам, пока не растаяли.",
+		"kk": "Тәж арғы жағалауда! Бұлаққа қар лақтыр — су мұзға айналады. Мұздар еріп кетпей тұрып, солармен өт.",
+		"en": "The crown is on the far bank! Throw snowballs into the brook - the water freezes into floes. Hop across before they thaw."},
+	"hint_crossing_thaw": {
+		"ru": "Льдина тает за пару секунд — не стой на ней долго! А мыши, что полезут за тобой в воду, утонут.",
+		"kk": "Мұз бірер секундта ериді — ұзақ тұрма! Ал суға соңыңнан түскен тышқандар батып кетеді.",
+		"en": "A floe melts in a few seconds - don't linger! Mice that follow you into the water will sink."},
+	"crossing_go": {"ru": "Переправа!", "kk": "Өткел!", "en": "Cross the brook!"},
+	"hint_rink": {
+		"ru": "Лимонадная река замёрзла! Снежки тут не ранят — они толкают. Сталкивай мышей в полыньи, сам не упади!",
+		"kk": "Лимонад өзені қатып қалды! Мұнда қар жараламайды — итереді. Тышқандарды ойыққа түсір, өзің құлама!",
+		"en": "Lemonade River froze over! Snowballs don't hurt here - they shove. Push the mice into the holes, and don't fall in!"},
+	"hint_rink_sunk": {
+		"ru": "Бульк! Разгонись и врежься в мышь — улетит дальше, чем от снежка.",
+		"kk": "Былқ! Екпінмен тышқанға соғылсаң — қардан да алысқа ұшады.",
+		"en": "Splash! Ram a mouse at full speed - it flies further than from a snowball."},
+	"rink_go": {"ru": "Сумо на льду!", "kk": "Мұздағы сумо!", "en": "Ice sumo!"},
+	"rink_won": {"ru": "Все мыши в полынье!", "kk": "Барлық тышқан ойықта!", "en": "All mice in the drink!"},
+	"hint_fortress": {
+		"ru": "Мыши идут грызть ёлку с подарками! Продержись, пока не кончится время. Пробел — снежная стена у них на пути.",
+		"kk": "Тышқандар сыйлықты шыршаны кеміруге келе жатыр! Уақыт біткенше төтеп бер. Бос орын — жолына қар қабырға.",
+		"en": "The mice are coming to gnaw the gift tree! Hold out until time runs out. Space puts a snow wall in their way."},
+	"hint_fortress_touch": {
+		"ru": "Мыши идут грызть ёлку с подарками! Продержись, пока не кончится время. Кнопка стены — снежная стена у них на пути.",
+		"kk": "Тышқандар сыйлықты шыршаны кеміруге келе жатыр! Уақыт біткенше төтеп бер. Қабырға батырмасы — жолына қар қабырға.",
+		"en": "The mice are coming to gnaw the gift tree! Hold out until time runs out. The wall button blocks their way."},
+	"hint_fortress_bite": {
+		"ru": "Они грызут ёлку! Отгони их снежками!",
+		"kk": "Олар шыршаны кеміріп жатыр! Қармен қуып жібер!",
+		"en": "They're gnawing the tree! Drive them off with snowballs!"},
+	"fortress_go": {"ru": "Защити ёлку!", "kk": "Шыршаны қорға!", "en": "Guard the tree!"},
+	"fortress_won": {"ru": "Ёлка спасена!", "kk": "Шырша аман!", "en": "The tree is saved!"},
+	"fortress_lost": {"ru": "Ёлку сгрызли…", "kk": "Шыршаны кеміріп тастады…", "en": "They ate the tree…"},
+	"hint_sled": {
+		"ru": "На санках с горы! A/D — рулить. Объезжай леденцы и ёлки, собирай снежинки!",
+		"kk": "Шанамен таудан! A/D — бұру. Кәмпиттер мен шыршаларды айналып өт, қар ұлпаларын жина!",
+		"en": "Sledding downhill! A/D to steer. Dodge the candy and the trees, catch the snowflakes!"},
+	"hint_sled_touch": {
+		"ru": "На санках с горы! Джойстик — рулить. Объезжай леденцы и ёлки, собирай снежинки!",
+		"kk": "Шанамен таудан! Джойстик — бұру. Кәмпиттер мен шыршаларды айналып өт, қар ұлпаларын жина!",
+		"en": "Sledding downhill! Steer with the stick. Dodge the candy and the trees, catch the snowflakes!"},
+	"hint_sled_mice": {
+		"ru": "Мыши на санках! Сбей их снежками, пока не врезались.",
+		"kk": "Шанадағы тышқандар! Соғылмай тұрып қармен құлат.",
+		"en": "Mice on sleds! Snowball them before they crash into you."},
+	"hint_sled_crash": {
+		"ru": "Бум! Смотри вперёд — чем дальше, тем быстрее.",
+		"kk": "Гүрс! Алға қара — әрі қарай жылдамырақ болады.",
+		"en": "Bump! Look ahead - it only gets faster."},
+	"sled_go": {"ru": "Поехали!", "kk": "Кеттік!", "en": "Let's go!"},
+	"sled_won": {"ru": "Финиш!", "kk": "Мәре!", "en": "Finish!"},
 	"chapter": {"ru": "Корона %d из %d", "kk": "%d / %d тәж", "en": "Crown %d of %d"},
 	"wave": {"ru": "Волна %d", "kk": "%d-толқын", "en": "Wave %d"},
 	"king": {"ru": "Мышиный король", "kk": "Тышқан патша", "en": "The Mouse King"},

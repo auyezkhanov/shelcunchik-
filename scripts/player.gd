@@ -23,6 +23,13 @@ var snow := 16.0
 var vel := Vector2.ZERO
 var facing := 1.0
 var alive := true
+## What the current mini-game allows.
+var can_throw := true
+var can_roll := true
+var can_build := true
+var speed_mul := 1.0
+## >= 0: the rig holds this walk-cycle speed whatever he does (sitting on a sled).
+var pose_speed := -1.0
 var _cooldown := 0.0
 var _invuln := 0.0
 var _walk_t := 0.0
@@ -83,13 +90,17 @@ func _sync_rig(delta: float) -> void:
 	rig.rotation.y = lerp_angle(rig.rotation.y, want, clampf(delta * 14.0, 0.0, 1.0)) if delta > 0.0 else want
 	var blink := _invuln > 0.0 and int(_invuln * 14.0) % 2 == 0
 	rig.visible = not blink
-	rig.animate(delta, clampf(vel.length() / SPEED, 0.0, 1.0), _throw_anim)
+	var walk := clampf(vel.length() / SPEED, 0.0, 1.0) if pose_speed < 0.0 else pose_speed
+	rig.animate(delta, walk, _throw_anim)
 
 
 func _physics_process(delta: float) -> void:
 	if not alive:
 		return
-	if _bot:
+	if not level.is_playing():
+		vel = vel.lerp(Vector2.ZERO, clampf(GROUND_ACCEL * delta, 0.0, 1.0))
+		return
+	if _bot and not level.mode.bot_think(self, delta):
 		_bot_think(delta)
 	var input := _move_input()
 	var on_ice: bool = level.field.is_ice(position)
@@ -97,10 +108,10 @@ func _physics_process(delta: float) -> void:
 	if _stun > 0.0:
 		accel = STUN_ACCEL
 	_stun -= delta
-	var top_speed := SPEED * (0.7 if _ball != null else 1.0)
+	var top_speed := SPEED * speed_mul * (0.7 if _ball != null else 1.0)
 	vel = vel.lerp(input * top_speed, clampf(accel * delta, 0.0, 1.0))
 	position += vel * delta
-	position = level.clamp_to_arena(position, RADIUS)
+	position = level.clamp_player(position, RADIUS)
 	if absf(vel.x) > 10.0:
 		facing = signf(vel.x)
 	_walk_t += delta * vel.length() * 0.05
@@ -109,10 +120,10 @@ func _physics_process(delta: float) -> void:
 	_invuln -= delta
 	_throw_anim = maxf(0.0, _throw_anim - delta * 5.0)
 	_update_ball(input, delta)
-	if _ball == null and _fire_held() and _cooldown <= 0.0:
+	if _ball == null and can_throw and _fire_held() and _cooldown <= 0.0:
 		_throw(_aim_point())
 	_wall_cd -= delta
-	if _build_pressed() and _wall_cd <= 0.0:
+	if can_build and _build_pressed() and _wall_cd <= 0.0:
 		_build_wall()
 
 
@@ -221,7 +232,7 @@ func _best_snow_dir() -> Vector2:
 
 
 func _update_ball(input: Vector2, delta: float) -> void:
-	var holding := _roll_held()
+	var holding := _roll_held() and can_roll
 	if holding and _ball == null:
 		_ball = level.spawn_big_ball(position + _face_dir * 30)
 		_roll_dir = _face_dir

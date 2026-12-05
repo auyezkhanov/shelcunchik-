@@ -8,7 +8,7 @@ const DAMAGE := 1.0
 const START_H := 1.45  # leaves the hand at shoulder height
 const END_H := 0.45
 const ARC_H := 0.5
-const MIN_LIFETIME := 0.22
+const MIN_LIFETIME := 0.1
 
 var level
 var dir := Vector2.RIGHT
@@ -64,5 +64,5 @@ func _pop(hit_something: bool) -> void:
 	Fx.burst(level.fx_layer, position, Color(0.95, 0.97, 1.0), 12 if hit_something else 7, 150.0, _height())
 	if hit_something:
 		Sfx.play("hit", 0.12, -4.0)
-	level.field.add(position, 10.0, 0.25)
+	level.mode.on_snowball_landed(position, hit_something)
 	queue_free()
