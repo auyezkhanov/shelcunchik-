@@ -42,10 +42,16 @@ var _bot_rolled := 0
 
 const FACE_HOLD := 0.35  # seconds the model keeps facing its throw direction
 const RIG_SCALE := 1.35
+const WALL_COST := 8.0
+const WALL_COOLDOWN := 0.6
+const WALL_DISTANCE := 52.0
 
 var rig: NutcrackerRig
 var _face_dir := Vector2.DOWN
 var _face_hold := 0.0
+var _wall_cd := 0.0
+var _bot_build_t := 5.0
+var _bot_build := false
 
 
 func _ready() -> void:
@@ -98,6 +104,9 @@ func _physics_process(delta: float) -> void:
 	_update_ball(input, delta)
 	if _ball == null and _fire_held() and _cooldown <= 0.0:
 		_throw(_aim_point())
+	_wall_cd -= delta
+	if _build_pressed() and _wall_cd <= 0.0:
+		_build_wall()
 
 
 func _move_input() -> Vector2:
@@ -110,6 +119,27 @@ func _aim_point() -> Vector2:
 
 func _fire_held() -> bool:
 	return _bot_fire if _bot else Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+func _build_pressed() -> bool:
+	if _bot:
+		var b := _bot_build
+		_bot_build = false
+		return b
+	return Input.is_action_pressed("build")
+
+
+func _build_wall() -> void:
+	_wall_cd = WALL_COOLDOWN
+	if snow < WALL_COST:
+		Sfx.play("empty")
+		level.hint_once("hint_wall_snow")
+		return
+	snow -= WALL_COST
+	snow_changed.emit(snow, MAX_SNOW)
+	_throw_anim = 1.0
+	level.spawn_wall(position + _face_dir * WALL_DISTANCE, _face_dir)
+	Sfx.play("throw", 0.1, -2.0)
 
 
 func _roll_held() -> bool:
@@ -141,6 +171,11 @@ func _bot_think(delta: float) -> void:
 	else:
 		_bot_move = (strafe + to_snow * (1.0 if snow < 12.0 else 0.3)).normalized()
 	_bot_aim = target.position + target.vel * 0.25
+	_bot_build_t -= delta
+	if _bot_build_t <= 0.0 and best < 170.0 and snow > 14.0:
+		_bot_build_t = 5.0
+		_face_dir = (target.position - position).normalized()
+		_bot_build = true
 	_bot_fire = best < 480.0
 	_bot_roll_t -= delta
 	if _bot_roll:
@@ -237,4 +272,7 @@ func hurt(from: Vector2) -> void:
 	Fx.burst(level.fx_layer, position, Color(0.95, 0.25, 0.3), 14, 160.0, 1.4)
 	if hp <= 0:
 		alive = false
+		if _ball != null and is_instance_valid(_ball):
+			_ball.launch(_roll_dir)
+			_ball = null
 		died.emit()

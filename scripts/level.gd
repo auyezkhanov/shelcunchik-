@@ -12,6 +12,7 @@ const SPAWNS := [Vector2(70, 130), Vector2(1210, 130), Vector2(70, 650), Vector2
 const SPAWN_INTERVAL := 0.7
 const INTRO_TIME := 2.2
 const FADE_IN_TIME := 0.9
+const FINISH_DELAY := 1.6
 const SPAWN_CLEAR_RADIUS := 44.0
 const AIM_HEIGHT := 0.9  # the mouse cursor aims at this height above the ground
 
@@ -21,6 +22,8 @@ var arena := ARENA
 var field: SnowField
 var player: Player
 var mice: Array = []
+var walls: Array = []
+var walls_built := 0
 var fx_layer: Node3D
 var stage: Stage
 var king: Mouse = null
@@ -89,6 +92,7 @@ func _build_overlays() -> void:
 	hud.level = self
 	hud_layer.add_child(hud)
 	player.snow_changed.connect(hud.on_snow)
+	player.snow_changed.connect(_on_snow_changed)
 	player.hp_changed.connect(hud.on_hp)
 	hud.on_snow(player.snow, Player.MAX_SNOW)
 	hud.on_hp(player.hp)
@@ -231,6 +235,13 @@ func _on_crown_picked() -> void:
 	_finish(true)
 
 
+func _on_snow_changed(value: float, max_value: float) -> void:
+	# easter egg: a full load of snow reminds the Nutcracker of Karaganda winters
+	if value >= max_value and not _hints_shown.has("egg_karaganda"):
+		_hints_shown["egg_karaganda"] = true
+		say(player, Loc.t("egg_karaganda"))
+
+
 func _on_player_died() -> void:
 	_finish(false)
 
@@ -242,8 +253,13 @@ func _finish(win: bool) -> void:
 	var time_bonus := maxi(0, 240 - int(_elapsed)) * 2
 	var score := _kills * 10 + (150 + time_bonus + player.hp * 40 if win else 0)
 	var stats := {"score": score, "time": _elapsed, "kills": _kills, "level": level_num}
-	_log("finished win=%s score=%d time=%.1fs kills=%d hp=%d balls_rolled=%d" % [win, score, _elapsed, _kills, player.hp, player._bot_rolled])
-	get_tree().create_timer(1.6).timeout.connect(func(): finished.emit(win, stats))
+	_log("finished win=%s score=%d time=%.1fs kills=%d hp=%d balls_rolled=%d walls=%d" % [win, score, _elapsed, _kills, player.hp, player._bot_rolled, walls_built])
+	var t := Timer.new()
+	t.one_shot = true
+	t.wait_time = FINISH_DELAY
+	t.timeout.connect(func(): finished.emit(win, stats))
+	add_child(t)
+	t.start()
 
 
 func spawn_snowball(pos: Vector2, dir: Vector2) -> void:
@@ -252,6 +268,16 @@ func spawn_snowball(pos: Vector2, dir: Vector2) -> void:
 	b.dir = dir
 	b.position = pos
 	_entities.add_child(b)
+
+
+func spawn_wall(pos: Vector2, facing: Vector2) -> void:
+	var w := SnowWall.new()
+	w.level = self
+	w.position = clamp_to_arena(pos, SnowWall.THICKNESS)
+	w.axis = facing.orthogonal().normalized()
+	walls.append(w)
+	walls_built += 1
+	_entities.add_child(w)
 
 
 func spawn_big_ball(pos: Vector2) -> BigBall:
@@ -289,6 +315,12 @@ func _update_hitstop(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_hitstop_left = 0.0
+		Engine.time_scale = 1.0
 
 
 ## Logic point under the mouse cursor.

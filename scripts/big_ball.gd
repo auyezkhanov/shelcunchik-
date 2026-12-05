@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	speed = maxf(0.0, speed - FRICTION * delta)
 	vel = vel.normalized() * speed
 	_sync(moved)
-	for m in level.mice:
+	for m in level.mice.duplicate():
 		if not is_instance_valid(m) or _hit.has(m):
 			continue
 		if position.distance_to(m.position) < radius + m.radius:

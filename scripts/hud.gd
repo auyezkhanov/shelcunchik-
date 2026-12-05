@@ -141,7 +141,7 @@ func _place_bubble(l: Label, who) -> void:
 		return
 	var p: Vector2 = level.screen_pos(who)
 	l.position = p + Vector2(-210, -44)
-	l.position.y = maxf(l.position.y, 84.0)  # stay clear of the boss bar
+	l.position.y = maxf(l.position.y, 128.0)  # stay clear of the boss bar and banner
 
 
 func on_snow(v: float, m: float) -> void:

@@ -16,13 +16,13 @@ const DATA := [
 		"hint": "hint_ice", "candle": 0.5},
 	{"ground": Color(0.62, 0.38, 0.2), "ground2": Color(0.75, 0.5, 0.3), "tint": Color(0.76, 0.75, 0.92),
 		"coverage": 0.52, "regen": 0.01, "waves": [6, 7, 6], "mouse_hp": 3.0, "mouse_speed": 105.0, "king_hp": 22.0, "prop": "ginger",
-		"candle": 0.35},
+		"hint": "hint_wall", "candle": 0.35},
 	{"ground": Color(0.68, 0.42, 0.75), "ground2": Color(0.85, 0.6, 0.9), "tint": Color(0.75, 0.72, 0.94),
 		"coverage": 0.5, "regen": 0.01, "waves": [7, 8, 8], "mouse_hp": 3.0, "mouse_speed": 110.0, "king_hp": 25.0, "prop": "candy",
-		"candle": 0.4},
+		"hint": "hint_combo", "candle": 0.4},
 	{"ground": Color(0.94, 0.84, 0.68), "ground2": Color(0.98, 0.92, 0.8), "tint": Color(0.7, 0.7, 0.92),
 		"coverage": 0.5, "regen": 0.01, "waves": [8, 9, 10], "mouse_hp": 3.0, "mouse_speed": 115.0, "king_hp": 30.0, "prop": "castle",
-		"candle": 0.45},
+		"hint": "hint_final", "candle": 0.45},
 ]
 
 

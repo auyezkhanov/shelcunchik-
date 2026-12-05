@@ -47,6 +47,7 @@ func _setup_input() -> void:
 	_add_keys("move_up", [KEY_W, KEY_UP])
 	_add_keys("move_down", [KEY_S, KEY_DOWN])
 	_add_keys("pause", [KEY_ESCAPE, KEY_P])
+	_add_keys("build", [KEY_SPACE, KEY_E])
 
 
 func _add_keys(action: String, keys: Array) -> void:

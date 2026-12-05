@@ -19,10 +19,10 @@ var _king := false
 
 func _init(king: bool = false, candle: bool = false) -> void:
 	_king = king
-	var fur := Models.mat(Color(0.42, 0.38, 0.48) if king else Color(0.56, 0.54, 0.62), 0.85)
-	var light_fur := Models.mat(Color(0.75, 0.72, 0.8), 0.85)
-	var pink := Models.mat(Color(0.98, 0.62, 0.7), 0.6)
-	var eye := Models.mat(Color(1.0, 0.1, 0.1), 0.2, 0.0, 3.0) if king else Models.mat(Color(0.03, 0.03, 0.05), 0.15)
+	var fur := Models.char_mat(Color(0.42, 0.38, 0.48) if king else Color(0.56, 0.54, 0.62), 0.85)
+	var light_fur := Models.char_mat(Color(0.75, 0.72, 0.8), 0.85)
+	var pink := Models.char_mat(Color(0.98, 0.62, 0.7), 0.6)
+	var eye := Models.char_mat(Color(1.0, 0.1, 0.1), 0.2, 0.0, 3.0) if king else Models.char_mat(Color(0.03, 0.03, 0.05), 0.15)
 	_body = Node3D.new()
 	add_child(_body)
 	var b := _body
@@ -38,15 +38,18 @@ func _init(king: bool = false, candle: bool = false) -> void:
 		Models.add(b, Models.sphere(0.08), pink, Vector3(sx * 0.2, 0.06, 0.25), Vector3(1, 0.6, 1.4))
 		Models.add(b, Models.sphere(0.07), pink, Vector3(sx * 0.22, 0.06, -0.25), Vector3(1, 0.6, 1.3))
 		for k in 2:
-			Models.add(b, Models.box(Vector3(0.22, 0.01, 0.01)), Models.mat(Color(0.15, 0.15, 0.17)), Vector3(sx * 0.16, 0.6 + k * 0.04, 0.78), Vector3.ONE, Vector3(0, 0, sx * (0.25 - k * 0.4)))
+			Models.add(b, Models.box(Vector3(0.22, 0.01, 0.01)), Models.char_mat(Color(0.15, 0.15, 0.17)), Vector3(sx * 0.16, 0.6 + k * 0.04, 0.78), Vector3.ONE, Vector3(0, 0, sx * (0.25 - k * 0.4)))
 	for i in 7:
 		var seg := Models.add(b, Models.sphere(0.05 - i * 0.004), pink, Vector3(0, 0.3, -0.45 - i * 0.12))
 		_tail.append(seg)
 	if king:
-		Models.add(b, Models.box(Vector3(0.9, 0.75, 0.05)), Models.mat(Color(0.5, 0.06, 0.38), 0.5), Vector3(0, 0.48, -0.32), Vector3.ONE, Vector3(-0.35, 0, 0))
-		Models.add(b, Models.torus(0.18, 0.3), Models.mat(Color(0.97, 0.97, 0.95), 0.8), Vector3(0, 0.6, 0.2), Vector3(1, 0.6, 1), Vector3(0.3, 0, 0))
+		# royal robe around the body, with an ermine hem
+		var robe := Models.char_mat(Color(0.5, 0.06, 0.38), 0.45)
+		Models.add(b, Models.cyl(0.36, 0.55, 0.5, 20), robe, Vector3(0, 0.25, -0.16), Vector3(1, 1, 0.9))
+		Models.add(b, Models.torus(0.48, 0.6), Models.char_mat(Color(0.97, 0.97, 0.95), 0.8), Vector3(0, 0.03, -0.1), Vector3(1, 0.6, 0.95))
+		Models.add(b, Models.torus(0.18, 0.3), Models.char_mat(Color(0.97, 0.97, 0.95), 0.8), Vector3(0, 0.6, 0.2), Vector3(1, 0.6, 1), Vector3(0.3, 0, 0))
 		_crowns = Node3D.new()
-		_crowns.position = Vector3(0, 0.92, 0.38)
+		_crowns.position = Vector3(0, 0.9, 0.4)
 		b.add_child(_crowns)
 		_dash = Models.add(self, Models.box(Vector3(0.18, 0.02, 1.0)), Models.glow(Color(1, 0.2, 0.2), 0.5), Vector3.ZERO)
 		_dash.visible = false
@@ -55,7 +58,7 @@ func _init(king: bool = false, candle: bool = false) -> void:
 		var holder := Node3D.new()
 		holder.position = Vector3(0.3, 0.45, 0.45)
 		b.add_child(holder)
-		Models.add(holder, Models.cyl(0.05, 0.05, 0.32, 10), Models.mat(Color(0.98, 0.95, 0.86), 0.5), Vector3(0, 0.16, 0))
+		Models.add(holder, Models.cyl(0.05, 0.05, 0.32, 10), Models.char_mat(Color(0.98, 0.95, 0.86), 0.5), Vector3(0, 0.16, 0))
 		_flame = Models.add(holder, Models.sphere(0.06), Models.glow(Color(1.0, 0.8, 0.35)), Vector3(0, 0.38, 0), Vector3(1, 1.7, 1))
 		_candle_light = OmniLight3D.new()
 		_candle_light.position = Vector3(0, 0.45, 0)
@@ -72,7 +75,7 @@ func set_crowns(n: int) -> void:
 	for c in _crowns.get_children():
 		c.queue_free()
 	for i in n:
-		var c := Models.crown(0.3)
+		var c := Models.crown(0.36)
 		var off := (i - (n - 1) / 2.0)
 		c.position = Vector3(off * 0.11, absf(off) * -0.03 + (0.06 if i % 2 == 0 else 0.0), -absf(off) * 0.04)
 		c.rotation.z = -off * 0.12

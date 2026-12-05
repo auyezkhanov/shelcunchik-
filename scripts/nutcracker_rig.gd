@@ -14,10 +14,10 @@ var _t := 0.0
 
 
 func _init() -> void:
-	var red := Models.mat(Color(0.8, 0.08, 0.14), 0.4)
-	var white := Models.mat(Color(0.96, 0.96, 0.98), 0.55)
-	var black := Models.mat(Color(0.05, 0.05, 0.08), 0.2)
-	var skin := Models.mat(Color(0.99, 0.84, 0.7), 0.6)
+	var red := Models.char_mat(Color(0.8, 0.08, 0.14), 0.4)
+	var white := Models.char_mat(Color(0.96, 0.96, 0.98), 0.55)
+	var black := Models.char_mat(Color(0.05, 0.05, 0.08), 0.2)
+	var skin := Models.char_mat(Color(0.99, 0.84, 0.7), 0.6)
 	var gold := Models.gold()
 	_leg_l = _pivot(self, Vector3(-0.14, 0.78, 0))
 	_leg_r = _pivot(self, Vector3(0.14, 0.78, 0))
@@ -49,7 +49,7 @@ func _init() -> void:
 		Models.add(b, Models.sphere(0.065), white, Vector3(sx * 0.1, 1.84, 0.205), Vector3(1, 1, 0.4))
 		Models.add(b, Models.sphere(0.04), black, Vector3(sx * 0.1, 1.84, 0.225), Vector3(1, 1, 0.5))
 		Models.add(b, Models.box(Vector3(0.14, 0.035, 0.03)), black, Vector3(sx * 0.1, 1.93, 0.215), Vector3.ONE, Vector3(0, 0, -sx * 0.2))
-		Models.add(b, Models.sphere(0.055), Models.mat(Color(1.0, 0.5, 0.55), 0.6), Vector3(sx * 0.17, 1.72, 0.2), Vector3(1, 0.8, 0.35))
+		Models.add(b, Models.sphere(0.055), Models.char_mat(Color(1.0, 0.5, 0.55), 0.6), Vector3(sx * 0.17, 1.72, 0.2), Vector3(1, 0.8, 0.35))
 	Models.add(b, Models.sphere(0.055), skin, Vector3(0, 1.77, 0.235))
 	Models.add(b, Models.box(Vector3(0.32, 0.07, 0.07)), white, Vector3(0, 1.69, 0.22))
 	Models.add(b, Models.box(Vector3(0.26, 0.035, 0.02)), black, Vector3(0, 1.635, 0.215))

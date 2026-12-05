@@ -41,7 +41,7 @@ func _physics_process(delta: float) -> void:
 	position += dir * SPEED * delta
 	_life -= delta
 	_sync()
-	for m in level.mice:
+	for m in level.mice.duplicate():
 		if not is_instance_valid(m):
 			continue
 		if position.distance_to(m.position) < m.radius + 10.0:

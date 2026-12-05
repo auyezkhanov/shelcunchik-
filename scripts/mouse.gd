@@ -25,6 +25,7 @@ var _said_half := false
 var has_candle := false
 
 const MELT_RADIUS := 26.0
+const CHEW_DPS_MUL := SnowWall.CHEW_DPS
 const MELT_RATE := 1.4
 
 
@@ -92,9 +93,22 @@ func _physics_process(delta: float) -> void:
 		if d.length() < min_d and d.length() > 0.01:
 			position += d.normalized() * (min_d - d.length()) * 0.5
 	position += vel * delta
+	_collide_walls(delta)
 	position = level.clamp_to_arena(position, radius)
 	if player.alive and position.distance_to(player.position) < radius + 14.0:
 		player.hurt(position)
+
+
+func _collide_walls(delta: float) -> void:
+	for w in level.walls.duplicate():
+		if not is_instance_valid(w) or not w.touches(position, radius):
+			continue
+		if is_king and state == State.DASH:
+			w.crumble()  # a charging king bursts straight through
+			level.shake(6.0)
+			continue
+		position = w.push_out(position, radius)
+		w.damage(CHEW_DPS_MUL * delta * (3.0 if is_king else 1.0))
 
 
 func _chase(delta: float, player) -> void:

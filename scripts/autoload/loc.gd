@@ -12,9 +12,9 @@ const S := {
 	"levels": {"ru": "Уровни", "kk": "Деңгейлер", "en": "Levels"},
 	"best": {"ru": "Рекорд", "kk": "Рекорд", "en": "Best"},
 	"controls": {
-		"ru": "WASD — ходить   ·   ЛКМ — снежок   ·   ПКМ — катать ком   ·   Esc — пауза",
-		"kk": "WASD — жүру   ·   Сол батырма — қар лақтыру   ·   Оң батырма — кесек домалату   ·   Esc — үзіліс",
-		"en": "WASD — move   ·   LMB — snowball   ·   RMB — roll a big ball   ·   Esc — pause"},
+		"ru": "WASD — ходить  ·  ЛКМ — снежок  ·  ПКМ — катать ком  ·  Пробел — стена  ·  Esc — пауза",
+		"kk": "WASD — жүру  ·  Сол батырма — қар лақтыру  ·  Оң батырма — кесек  ·  Бос орын — қабырға  ·  Esc — үзіліс",
+		"en": "WASD — move  ·  LMB — snowball  ·  RMB — roll a big ball  ·  Space — snow wall  ·  Esc — pause"},
 	"mentor": {"ru": "Механик Дроссельмейер", "kk": "Механик Дроссельмейер", "en": "Drosselmeier the Mechanic"},
 	"hint_move": {
 		"ru": "Щелкунчик, мыши наступают! Ходи по сугробам (WASD) — так набирается снег.",
@@ -61,6 +61,26 @@ const S := {
 	"king": {"ru": "Мышиный король", "kk": "Тышқан патша", "en": "The Mouse King"},
 	"victory": {"ru": "Корона добыта!", "kk": "Тәж алынды!", "en": "Crown won!"},
 	"defeat": {"ru": "Мыши победили...", "kk": "Тышқандар жеңді...", "en": "The mice won..."},
+	"hint_wall": {
+		"ru": "Пробел — построй снежную стену перед собой! Мыши упрутся и будут её грызть, а ты бей их снежками.",
+		"kk": "Бос орын — алдыңа қар қабырғасын тұрғыз! Тышқандар оған тіреліп кеміреді, ал сен оларды қармен ат.",
+		"en": "Space builds a snow wall in front of you! Mice get stuck chewing it while you pelt them."},
+	"hint_combo": {
+		"ru": "В Конфетенбурге всё вместе: стена задержит, лёд закрутит, а большой ком снесёт целую стаю.",
+		"kk": "Конфетенбургте бәрі бірге: қабырға ұстайды, мұз тайғанатады, ал үлкен кесек бүкіл топты құлатады.",
+		"en": "In Confectionburg use it all: walls hold them, ice spins them, a big ball bowls a whole pack."},
+	"hint_final": {
+		"ru": "Последняя корона, Щелкунчик! Король в ярости — держи снег про запас и уходи от его рывков.",
+		"kk": "Соңғы тәж, Щелкунчик! Патша ашулы — қарды қорға жина да, оның шабуылынан қаш.",
+		"en": "The last crown, Nutcracker! The King is furious: keep snow in reserve and dodge his charges."},
+	"hint_wall_snow": {
+		"ru": "Для стены нужно больше снега — набери в сугробах.",
+		"kk": "Қабырғаға көбірек қар керек — үйінділерден жина.",
+		"en": "A wall needs more snow: gather some from the drifts."},
+	"egg_karaganda": {
+		"ru": "Ну и сугробы! Прямо как зимой в Караганде.",
+		"kk": "Мына үйінділер-ай! Қарағандының қысы сияқты.",
+		"en": "What drifts! Just like winter in Karaganda."},
 	"final": {
 		"ru": "Все семь корон! Чары разрушены — Щелкунчик снова принц.",
 		"kk": "Барлық жеті тәж! Сиқыр бұзылды — Щелкунчик қайтадан ханзада.",

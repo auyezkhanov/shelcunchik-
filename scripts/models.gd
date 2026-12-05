@@ -23,6 +23,19 @@ static func mat(c: Color, rough: float = 0.55, metal: float = 0.0, emit: float =
 	return m
 
 
+## Character material: adds a soft rim light so figures read against bright snow.
+static func char_mat(c: Color, rough: float = 0.55, metal: float = 0.0, emit: float = 0.0) -> StandardMaterial3D:
+	var key := "char|%s|%.2f|%.2f|%.2f" % [c.to_html(), rough, metal, emit]
+	if _mats.has(key):
+		return _mats[key]
+	var m: StandardMaterial3D = mat(c, rough, metal, emit).duplicate()
+	m.rim_enabled = true
+	m.rim = 0.6
+	m.rim_tint = 0.3
+	_mats[key] = m
+	return m
+
+
 static func glow(c: Color, alpha: float = 1.0) -> StandardMaterial3D:
 	var key := "glow|%s|%.2f" % [c.to_html(), alpha]
 	if _mats.has(key):
@@ -149,8 +162,37 @@ static func lantern() -> Node3D:
 	return root
 
 
+## Easter egg: a signpost pointing home to Karaganda.
+static func karaganda_sign() -> Node3D:
+	var root := Node3D.new()
+	var wood := mat(Color(0.45, 0.3, 0.18), 0.8)
+	add(root, cyl(0.07, 0.08, 2.4, 8), wood, Vector3(0, 1.2, 0))
+	var boards := [["Қарағанды", 2.05, 0.15], ["Караганда", 1.55, -0.12]]
+	for b in boards:
+		var board := Node3D.new()
+		board.position = Vector3(0, b[1], 0)
+		board.rotation.y = b[2]
+		root.add_child(board)
+		add(board, box(Vector3(1.7, 0.36, 0.06)), mat(Color(0.25, 0.55, 0.85), 0.5), Vector3(0.75, 0, 0))
+		add(board, prism(Vector3(0.36, 0.3, 0.06)), mat(Color(0.25, 0.55, 0.85), 0.5), Vector3(1.75, 0, 0), Vector3.ONE, Vector3(0, 0, -PI / 2))
+		var label := Label3D.new()
+		label.text = b[0]
+		label.font = Game.font_heavy
+		label.font_size = 64
+		label.pixel_size = 0.004
+		label.modulate = Color(1.0, 0.85, 0.3)
+		label.outline_size = 0
+		label.position = Vector3(0.8, 0, 0.04)
+		board.add_child(label)
+	add(root, sphere(0.25), mat(Color(0.95, 0.97, 1.0), 0.85), Vector3(0, 2.4, 0), Vector3(1, 0.5, 1))
+	return root
+
+
 static func mouse_hole() -> Node3D:
 	var root := Node3D.new()
+	# a snow mound with a dark burrow entrance facing the arena
+	add(root, sphere(1.0), mat(Color(0.86, 0.9, 1.0), 0.85), Vector3(0, -0.1, -0.55), Vector3(1.15, 0.7, 0.75))
+	add(root, sphere(0.45), mat(Color(0.02, 0.015, 0.03), 1.0), Vector3(0, 0.18, 0.12), Vector3(1.0, 0.85, 0.35))
 	add(root, cyl(0.7, 0.7, 0.04, 20), mat(Color(0.03, 0.02, 0.04), 1.0), Vector3(0, 0.02, 0), Vector3(1, 1, 0.65))
 	add(root, torus(0.62, 0.82), mat(Color(0.45, 0.3, 0.22), 0.8), Vector3(0, 0.04, 0), Vector3(1, 0.5, 0.65))
 	return root

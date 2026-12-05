@@ -30,17 +30,20 @@ float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-float edge_snow(vec2 uv) {
+float edge_dist(vec2 uv) {
 	vec2 p = uv * cells;
-	float e = min(min(p.x, cells.x - p.x), min(p.y, cells.y - p.y));
-	return 1.0 - smoothstep(0.4, 1.8, e);
+	return min(min(p.x, cells.x - p.x), min(p.y, cells.y - p.y));
+}
+float edge_snow(vec2 uv) {
+	return 1.0 - smoothstep(0.4, 1.8, edge_dist(uv));
 }
 float height_at(vec2 uv) {
 	vec4 d = textureLod(data, uv, 0.0);
 	float s = smoothstep(0.08, 1.0, d.r);
 	float bank = edge_snow(uv) * 0.6;
 	float n = noise(uv * cells * 1.7);
-	return max(s, bank) * snow_h * (0.75 + 0.5 * n);
+	// settle to ground level at the very border so it meets the outer snow without a gap
+	return max(s, bank) * snow_h * (0.75 + 0.5 * n) * smoothstep(0.0, 0.7, edge_dist(uv));
 }
 void vertex() {
 	vec2 uv = UV;
@@ -57,7 +60,7 @@ void vertex() {
 void fragment() {
 	float n = noise(v_p * 1.3) * 0.6 + noise(v_p * 4.1) * 0.4;
 	float stripe = step(0.5, fract((v_p.x + v_p.y) * 0.12));
-	vec3 g = mix(ground, ground2, stripe * 0.35) * (0.66 + n * 0.16);
+	vec3 g = mix(ground, ground2, stripe * 0.16) * (0.66 + n * 0.16);
 	float snow = max(smoothstep(0.2, 0.42, v_data.r + (n - 0.5) * 0.25), v_edge);
 	vec3 snowc = mix(vec3(0.72, 0.79, 0.95), vec3(0.93, 0.95, 1.0), smoothstep(0.3, 1.0, v_data.r));
 	vec3 col = mix(g, snowc, snow);
@@ -274,6 +277,10 @@ func _add_props(kind: String, spawns: Array) -> void:
 		_place(Models.candy_post(), Vector3(0.3, 0, z))
 		_place(Models.candy_post(), Vector3(size.x - 0.3, 0, z))
 		z += 2.2
+	var sign_post := Models.karaganda_sign()
+	sign_post.position = Vector3(-2.2, 0, 15.5)
+	sign_post.rotation.y = 0.35
+	add_child(sign_post)
 	# scenery: themed props mixed with snowy firs, denser further away
 	for i in 70:
 		var p := Vector3(_rng.randf_range(-16, size.x + 16), 0, _rng.randf_range(-12, -0.8))
