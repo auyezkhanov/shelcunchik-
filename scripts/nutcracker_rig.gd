@@ -12,13 +12,27 @@ var _jaw: Node3D
 var _hat: Node3D
 var _walk := 0.0
 var _t := 0.0
+# smoothed motion state: speed eases in and out, and a few parts ride on springs
+# (x = value, y = velocity) so they overshoot and settle like a real wooden toy
+var _speed := 0.0
+var _lean := 0.0
+var _arm_spring := Vector2.ZERO
+var _twist_spring := Vector2.ZERO
+var _hat_spring := Vector2.ZERO
+var _last_throw := 0.0
+var _chomp_at := 3.0
+var _chomp := 0.0
+
+const HAT_BASE := 1.98
+const MAX_DT := 1.0 / 30.0
 
 
 func _init() -> void:
-	var red := Models.char_mat(Color(0.8, 0.08, 0.14), 0.4)
-	var white := Models.char_mat(Color(0.96, 0.96, 0.98), 0.55)
-	var black := Models.char_mat(Color(0.05, 0.05, 0.08), 0.2)
-	var skin := Models.char_mat(Color(0.99, 0.84, 0.7), 0.6)
+	# glossy painted wood: lacquer catches the moon and the snow
+	var red := Models.char_mat(Color(0.8, 0.08, 0.14), 0.22)
+	var white := Models.char_mat(Color(0.96, 0.96, 0.98), 0.3)
+	var black := Models.char_mat(Color(0.05, 0.05, 0.08), 0.15)
+	var skin := Models.char_mat(Color(0.99, 0.84, 0.7), 0.38)
 	var gold := Models.gold()
 	_leg_l = _pivot(self, Vector3(-0.14, 0.78, 0))
 	_leg_r = _pivot(self, Vector3(0.14, 0.78, 0))
@@ -66,6 +80,11 @@ func _init() -> void:
 	# ~43 little meshes -> a few per moving part: far fewer draw calls (WebGL is call-bound)
 	for part in [_leg_l, _leg_r, _arm_l, _arm_r, _body, _jaw, _hat]:
 		Models.bake_direct(part)
+	add_child(Models.contact_shadow(0.6))
+	# pivot the hat at its brim, so its wobble rocks it on the head
+	for c in _hat.get_children():
+		(c as Node3D).position.y -= HAT_BASE
+	_hat.position.y = HAT_BASE
 
 
 ## Finale: the spell breaks, the shako becomes a golden crown and a royal cape appears.
@@ -92,17 +111,44 @@ func _pivot(parent: Node3D, pos: Vector3) -> Node3D:
 
 ## speed: 0..1 of top speed; throw: 1 right after a throw, decays to 0.
 func animate(delta: float, speed: float, throw: float) -> void:
-	_t += delta
-	_walk += delta * (3.0 + 9.0 * speed)
-	var swing := sin(_walk) * 0.7 * speed
+	var dt := minf(delta, MAX_DT)
+	_t += dt
+	var accel := (speed - _speed)
+	_speed = lerpf(_speed, speed, 1.0 - exp(-dt * 9.0))
+	var s := _speed
+	_walk += dt * (3.0 + 9.0 * s)
+	var ph := _walk
+	var swing := sin(ph) * 0.7 * s
 	_leg_l.rotation.x = swing
 	_leg_r.rotation.x = -swing
-	_arm_l.rotation.x = -swing * 0.8
-	_arm_l.rotation.z = -0.12
+	# body: bobs twice per stride, rolls onto the standing leg, shoulders counter-twist
+	_body.position.y = (0.5 - 0.5 * cos(ph * 2.0)) * 0.05 * s
+	_body.rotation.z = sin(ph) * 0.045 * s
+	_lean = lerpf(_lean, s * 0.09 + clampf(accel * 0.6, -0.1, 0.12), 1.0 - exp(-dt * 6.0))
+	_body.rotation.x = _lean
+	# throwing arm: snaps back over the head on release, then swings through on a spring
+	if throw > _last_throw + 0.5:
+		_arm_spring = Vector2(-2.7, 0.0)
+		_twist_spring.y += 6.0
+		_chomp = 1.0
+	_last_throw = throw
+	_arm_spring = Models.spring(_arm_spring, swing * 0.8 - throw * 1.4, 260.0, 0.45, dt)
+	_arm_r.rotation.x = _arm_spring.x
 	_arm_r.rotation.z = 0.12
-	_arm_r.rotation.x = swing * 0.8 - throw * 2.6
-	_body.position.y = absf(sin(_walk)) * 0.06 * speed
-	_body.rotation.x = speed * 0.08
+	_arm_l.rotation.x = -swing * 0.8
+	_arm_l.rotation.z = -0.12 - throw * 0.25
+	_twist_spring = Models.spring(_twist_spring, sin(ph) * 0.07 * s, 140.0, 0.4, dt)
+	_body.rotation.y = _twist_spring.x
+	# the shako lags behind the body and wobbles on every step
+	var hat_target := -_lean * 0.9 + sin(ph * 2.0) * 0.05 * s
+	_hat_spring = Models.spring(_hat_spring, hat_target, 110.0, 0.22, dt)
+	_hat.rotation.x = _hat_spring.x
+	_hat.rotation.z = -_body.rotation.z * 0.8
 	# breathing, plus a quick squash on each throw
-	_body.scale = Vector3(1.0 + throw * 0.1, 1.0 + sin(_t * 2.2) * 0.012 - throw * 0.1, 1.0 + throw * 0.1)
-	_jaw.position.y = 1.6 - throw * 0.07
+	_body.scale = Vector3(1.0 + throw * 0.08, 1.0 + sin(_t * 2.2) * 0.012 - throw * 0.08, 1.0 + throw * 0.08)
+	# now and then, standing still, he clacks his jaw like a real nutcracker
+	if s < 0.1 and _t > _chomp_at:
+		_chomp = 1.0
+		_chomp_at = _t + randf_range(3.5, 7.0)
+	_chomp = maxf(0.0, _chomp - dt * 3.0)
+	_jaw.position.y = 1.6 - absf(sin(_chomp * TAU)) * 0.07

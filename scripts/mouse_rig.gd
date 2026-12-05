@@ -17,6 +17,16 @@ var _punch := 0.0
 var _king := false
 var _flash_mat: StandardMaterial3D
 var _flash_on := false
+# feet in two diagonal pairs (front-left + back-right, front-right + back-left), trotting
+var _feet_a: Node3D
+var _feet_b: Node3D
+var _gait := 0.0
+var _speed := 0.0
+var _last_yaw := 0.0
+var _roll := 0.0
+var _sniff_at := randf_range(1.0, 4.0)
+
+const MAX_DT := 1.0 / 30.0
 
 
 func _init(king: bool = false, candle: bool = false) -> void:
@@ -37,10 +47,16 @@ func _init(king: bool = false, candle: bool = false) -> void:
 		Models.add(b, Models.cyl(0.17, 0.17, 0.04, 16), fur, Vector3(sx * 0.18, 0.92, 0.36), Vector3.ONE, Vector3(PI / 2 - 0.2, 0, sx * 0.3))
 		Models.add(b, Models.cyl(0.11, 0.11, 0.045, 16), pink, Vector3(sx * 0.18, 0.92, 0.385), Vector3.ONE, Vector3(PI / 2 - 0.2, 0, sx * 0.3))
 		Models.add(b, Models.sphere(0.05), eye, Vector3(sx * 0.11, 0.74, 0.62))
-		Models.add(b, Models.sphere(0.08), pink, Vector3(sx * 0.2, 0.06, 0.25), Vector3(1, 0.6, 1.4))
-		Models.add(b, Models.sphere(0.07), pink, Vector3(sx * 0.22, 0.06, -0.25), Vector3(1, 0.6, 1.3))
 		for k in 2:
 			Models.add(b, Models.box(Vector3(0.22, 0.01, 0.01)), Models.char_mat(Color(0.15, 0.15, 0.17)), Vector3(sx * 0.16, 0.6 + k * 0.04, 0.78), Vector3.ONE, Vector3(0, 0, sx * (0.25 - k * 0.4)))
+	_feet_a = Node3D.new()
+	_feet_b = Node3D.new()
+	for pair in [_feet_a, _feet_b]:
+		add_child(pair)
+		var sx := -1.0 if pair == _feet_a else 1.0
+		Models.add(pair, Models.sphere(0.08), pink, Vector3(sx * 0.2, 0.06, 0.25), Vector3(1, 0.6, 1.4))
+		Models.add(pair, Models.sphere(0.07), pink, Vector3(-sx * 0.22, 0.06, -0.25), Vector3(1, 0.6, 1.3))
+		Models.bake_direct(pair)
 	for i in 7:
 		var seg := Models.add(b, Models.sphere(0.05 - i * 0.004), pink, Vector3(0, 0.3, -0.45 - i * 0.12))
 		_tail.append(seg)
@@ -55,6 +71,7 @@ func _init(king: bool = false, candle: bool = false) -> void:
 		b.add_child(_crowns)
 		_dash = Models.add(self, Models.box(Vector3(0.18, 0.02, 1.0)), Models.glow(Color(1, 0.2, 0.2), 0.5), Vector3.ZERO)
 		_dash.visible = false
+	add_child(Models.contact_shadow(0.55))
 	scale = Vector3.ONE * (KING_SCALE if king else BASE_SCALE)
 	Models.bake_direct(_body, _tail)  # the tail segments wag one by one
 	if candle:
@@ -99,26 +116,53 @@ func _set_flash(amount: float) -> void:
 	if on == _flash_on:
 		return
 	_flash_on = on
-	for c in _body.get_children():
-		if c is MeshInstance3D:
-			c.material_overlay = _flash_mat if on else null
+	for part in [_body, _feet_a, _feet_b]:
+		for c in part.get_children():
+			if c is MeshInstance3D:
+				c.material_overlay = _flash_mat if on else null
 
 
 func animate(delta: float, speed: float, dash_dir: Vector3 = Vector3.ZERO, flash: float = 0.0) -> void:
-	_t += delta
+	var dt := minf(delta, MAX_DT)
+	_t += dt
 	_set_flash(flash)
-	_punch = maxf(0.0, _punch - delta * 5.0)
-	var hop := absf(sin(_t * 12.0)) * 0.1 * speed
+	_punch = maxf(0.0, _punch - dt * 5.0)
+	_speed = lerpf(_speed, speed, 1.0 - exp(-dt * 10.0))
+	var s := _speed
+	# the king is heavy: a slower, longer stride
+	_gait += dt * (4.0 + 14.0 * s) * (0.65 if _king else 1.0)
+	var g := _gait
+	# trot: one diagonal pair swings forward and lifts while the other pushes back
+	_feet_a.position = Vector3(0, maxf(0.0, cos(g)) * 0.07 * s, sin(g) * 0.12 * s)
+	_feet_b.position = Vector3(0, maxf(0.0, -cos(g)) * 0.07 * s, -sin(g) * 0.12 * s)
+	# body: soft bob twice per stride, stretching on the way up
+	var bob := (0.5 - 0.5 * cos(g * 2.0)) * s
+	# lean into turns, from how fast the rig's facing is changing
+	var yaw_rate := angle_difference(_last_yaw, rotation.y) / maxf(dt, 0.001)
+	_last_yaw = rotation.y
+	_roll = lerpf(_roll, clampf(-yaw_rate * 0.04, -0.25, 0.25), 1.0 - exp(-dt * 8.0))
+	_body.rotation.z = _roll + sin(g) * 0.05 * s
+	# idle: every few seconds a quick sniff (a fast nod for half a second)
+	var pitch := s * 0.12
+	if s < 0.15:
+		if _t > _sniff_at:
+			_sniff_at = _t + randf_range(2.5, 6.0)
+		var since := _t - (_sniff_at - 2.5)
+		if since < 0.5:
+			pitch += sin(since * 40.0) * 0.03
+	_body.rotation.x = pitch
 	if dash_dir != Vector3.ZERO:
-		hop = 0.0
+		bob = 0.0
 		_body.position.x = sin(_t * 70.0) * 0.03
 	else:
 		_body.position.x = 0.0
-	_body.position.y = hop
-	_body.scale = Vector3(1.0 + _punch * 0.3, 1.0 - _punch * 0.3, 1.0 + _punch * 0.3)
+	_body.position.y = bob * 0.08
+	# stretch on the way up, breathe at rest; a hit squashes
+	var stretch := 1.0 + (bob - 0.5 * s) * 0.1 + sin(_t * 3.0) * 0.012
+	_body.scale = Vector3(1.0 + _punch * 0.3, stretch - _punch * 0.3, 1.0 + _punch * 0.3)
 	for i in _tail.size():
-		_tail[i].position.x = sin(_t * 8.0 - i * 0.6) * 0.05 * i
-		_tail[i].position.y = 0.3 + i * 0.015
+		_tail[i].position.x = sin(_t * (5.0 + 6.0 * s) - i * 0.6) * (0.03 + 0.03 * s) * i
+		_tail[i].position.y = 0.3 + i * 0.015 + sin(_t * 4.0 - i * 0.5) * 0.008 * i
 	if _flame:
 		var f := 1.0 + sin(_t * 23.0) * 0.12 + sin(_t * 37.0) * 0.08
 		_flame.scale = Vector3(f, 1.7 * f, f)

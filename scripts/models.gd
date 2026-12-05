@@ -23,15 +23,21 @@ static func mat(c: Color, rough: float = 0.55, metal: float = 0.0, emit: float =
 	return m
 
 
-## Character material: adds a soft rim light so figures read against bright snow.
-static func char_mat(c: Color, rough: float = 0.55, metal: float = 0.0, emit: float = 0.0) -> StandardMaterial3D:
+const TOY_SHADER := preload("res://shaders/toy.gdshader")
+
+
+## Character material: lacquered toy paint (glossy reflections, soft rim) from toy.gdshader.
+## Painted wood is kept fairly glossy whatever `rough` says; fur and cloth stay matte.
+static func char_mat(c: Color, rough: float = 0.55, metal: float = 0.0, emit: float = 0.0) -> Material:
 	var key := "char|%s|%.2f|%.2f|%.2f" % [c.to_html(), rough, metal, emit]
 	if _mats.has(key):
 		return _mats[key]
-	var m: StandardMaterial3D = mat(c, rough, metal, emit).duplicate()
-	m.rim_enabled = true
-	m.rim = 0.6
-	m.rim_tint = 0.3
+	var m := ShaderMaterial.new()
+	m.shader = TOY_SHADER
+	m.set_shader_parameter("albedo", Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter("roughness", rough)
+	m.set_shader_parameter("metallic", metal)
+	m.set_shader_parameter("emission", emit)
 	_mats[key] = m
 	return m
 
@@ -170,6 +176,13 @@ static func _collect(n: Node3D, xf: Transform3D, tools: Dictionary) -> void:
 			_collect(c, xf * (c as Node3D).transform, tools)
 
 
+## Damped spring step for procedural animation: `state` is (value, velocity); returns the
+## new state. zeta < 1 overshoots and settles, which reads as weight and springiness.
+static func spring(state: Vector2, target: float, stiffness: float, zeta: float, dt: float) -> Vector2:
+	var v := state.y + (-stiffness * (state.x - target) - 2.0 * zeta * sqrt(stiffness) * state.y) * dt
+	return Vector2(state.x + v * dt, v)
+
+
 static var _glow_tex: GradientTexture2D
 
 
@@ -206,10 +219,32 @@ static func ground_glow(c: Color, radius: float) -> MeshInstance3D:
 	return mi
 
 
+static var _contact_mat: StandardMaterial3D
+
+
+## A soft dark patch under a character: grounds it on the snow where the moon's shadow
+## falls off to the side (ambient occlusion, faked).
+static func contact_shadow(radius: float) -> MeshInstance3D:
+	if _contact_mat == null:
+		_contact_mat = StandardMaterial3D.new()
+		_contact_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_contact_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_contact_mat.albedo_texture = soft_dot()
+		_contact_mat.albedo_color = Color(0.04, 0.05, 0.14, 0.5)
+	var q := PlaneMesh.new()
+	q.size = Vector2(radius * 2, radius * 2)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = _contact_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position.y = 0.03
+	return mi
+
+
 # ---------- shared pieces ----------
 
-static func gold() -> StandardMaterial3D:
-	return mat(Color(1.0, 0.76, 0.26), 0.3, 0.45, 0.35)
+static func gold() -> Material:
+	return char_mat(Color(1.0, 0.76, 0.26), 0.25, 0.85, 0.12)
 
 
 static func crown(k: float = 1.0) -> Node3D:
@@ -224,32 +259,6 @@ static func crown(k: float = 1.0) -> Node3D:
 	add(root, sphere(0.06), mat(Color(0.95, 0.1, 0.3), 0.15, 0.0, 1.2), Vector3(0, 0.09, 0.25))
 	bake(root)
 	root.scale = Vector3.ONE * k
-	return root
-
-
-static func candy_post() -> Node3D:
-	var root := Node3D.new()
-	var red := mat(Color(0.9, 0.12, 0.2), 0.35)
-	var white := mat(Color(0.97, 0.95, 0.93), 0.4)
-	for i in 4:
-		add(root, cyl(0.09, 0.09, 0.25, 12), red if i % 2 == 0 else white, Vector3(0, 0.125 + i * 0.25, 0))
-	add(root, sphere(0.12), white, Vector3(0, 1.05, 0))
-	return root
-
-
-static func lantern() -> Node3D:
-	var root := Node3D.new()
-	var dark := mat(Color(0.12, 0.1, 0.14), 0.4, 0.5)
-	add(root, cyl(0.06, 0.09, 2.6, 10), dark, Vector3(0, 1.3, 0))
-	add(root, box(Vector3(0.34, 0.06, 0.34)), dark, Vector3(0, 2.62, 0))
-	add(root, sphere(0.17), mat(Color(1.0, 0.8, 0.45), 0.3, 0.0, 4.0), Vector3(0, 2.82, 0))
-	add(root, cyl(0.0, 0.26, 0.2, 4), dark, Vector3(0, 3.06, 0))
-	var light := OmniLight3D.new()
-	light.position = Vector3(0, 2.8, 0)
-	light.light_color = Color(1.0, 0.75, 0.45)
-	light.light_energy = 1.6
-	light.omni_range = 7.5
-	root.add_child(light)
 	return root
 
 
@@ -316,7 +325,7 @@ static func prop(kind: String, rng: RandomNumberGenerator) -> Node3D:
 		"lollipop":
 			return _lollipop(rng)
 		"fir":
-			return _fir(rng)
+			return Kit.tree(rng)
 		"orange", "lemon":
 			return _fruit_tree(kind == "orange", rng)
 		"ginger":
@@ -325,7 +334,7 @@ static func prop(kind: String, rng: RandomNumberGenerator) -> Node3D:
 			return _candy(rng)
 		"castle":
 			return _tower(rng)
-	return _fir(rng)
+	return Kit.tree(rng)
 
 
 static func _lollipop(rng: RandomNumberGenerator) -> Node3D:
@@ -337,22 +346,6 @@ static func _lollipop(rng: RandomNumberGenerator) -> Node3D:
 	add(root, cyl(0.55, 0.55, 0.14, 24), mat(c, 0.25), Vector3(0, h + 0.4, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
 	add(root, torus(0.2, 0.3), mat(Color(1, 1, 1), 0.25), Vector3(0, h + 0.4, 0.06), Vector3(1, 1, 0.5), Vector3(PI / 2, 0, 0))
 	add(root, sphere(0.36), mat(Color(0.97, 0.98, 1.0), 0.85), Vector3(0, 0, 0), Vector3(1.4, 0.35, 1.4))
-	return root
-
-
-static func _fir(rng: RandomNumberGenerator) -> Node3D:
-	var root := Node3D.new()
-	var k := rng.randf_range(0.8, 1.35)
-	var green := mat(Color(0.1, 0.32, 0.2).lerp(Color(0.16, 0.4, 0.24), rng.randf()), 0.8)
-	var snow := mat(Color(0.95, 0.97, 1.0), 0.8)
-	add(root, cyl(0.12, 0.16, 0.6, 8), mat(Color(0.35, 0.22, 0.14), 0.9), Vector3(0, 0.3, 0))
-	for i in 3:
-		var y := 0.55 + i * 0.75
-		var r := 1.15 - i * 0.3
-		add(root, cyl(0.0, r, 1.2, 10), green, Vector3(0, y + 0.6, 0))
-		add(root, cyl(0.0, r * 0.55, 0.55, 10), snow, Vector3(0, y + 0.95, 0))
-	add(root, sphere(0.1), mat(Color(1.0, 0.85, 0.4), 0.3, 0.0, 3.0), Vector3(0, 3.15, 0))
-	root.scale = Vector3.ONE * k
 	return root
 
 

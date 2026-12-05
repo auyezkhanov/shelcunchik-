@@ -47,9 +47,17 @@ func _ready() -> void:
 		var z := _rng.randf_range(-18, -3.5) - (0.0 if absf(x) > 5.0 else 2.0)
 		prop.position = Vector3(x, _ground(x, z) - 0.08, z)
 		scenery.add_child(prop)
+	var gifts := Kit.gift_tree(_rng)
+	gifts.position = Vector3(7.5, _ground(7.5, -4.5), -4.5)
+	scenery.add_child(gifts)
+	for v in [Vector3(-8.5, 0, -2.5), Vector3(-2.0, 0, -5.5), Vector3(3.5, 0, -6.5)]:
+		var scene := Kit.vignette(_rng)
+		scene.position = Vector3(v.x, _ground(v.x, v.z) - 0.05, v.z)
+		scene.rotation.y = _rng.randf_range(-0.6, 0.6)
+		scenery.add_child(scene)
 	Models.bake(scenery)
 	for x in [-6.5, 6.5]:
-		var l := Models.lantern()
+		var l := Kit.lantern()
 		l.position = Vector3(x, 0, -1.5)
 		add_child(l)
 	add_child(Stage.make_snowfall(Vector3(0, 8, -4), Vector3(14, 1, 6)))

@@ -229,7 +229,7 @@ func _add_lights() -> void:
 	add_child(make_moon())
 	# warm lanterns just outside the arena corners
 	for p in [Vector2(-40, 40), Vector2(1320, 40), Vector2(-40, 735), Vector2(1320, 735)]:
-		var l := Models.lantern()
+		var l := Kit.lantern()
 		var w := to3d(p)
 		l.position = Vector3(w.x, valley_height(Vector2(w.x, w.z)), w.z)
 		add_child(l)
@@ -315,14 +315,17 @@ func _add_props(kind: String, spawns: Array) -> void:
 	# candy-cane fence along the far edge and the sides
 	var size := FIELD_PX * U
 	var x := 0.4
+	var n := 0
 	while x < size.x:
-		_place(Models.candy_post(), Vector3(x, 0, -0.15))
+		_place_post(n, Vector3(x, 0, -0.15), 0.0)
 		x += 2.2
+		n += 1
 	var z := 2.8
 	while z < size.y - 0.5:
-		_place(Models.candy_post(), Vector3(-0.15, 0, z))
-		_place(Models.candy_post(), Vector3(size.x + 0.15, 0, z))
+		_place_post(n, Vector3(-0.15, 0, z), PI / 2.0)
+		_place_post(n + 1, Vector3(size.x + 0.15, 0, z), -PI / 2.0)
 		z += 2.2
+		n += 2
 	var drift := Models.mat(Color(0.86, 0.9, 0.98), 0.85)
 	var edge := 0.0
 	while edge < size.x + size.y * 2.0:
@@ -346,9 +349,16 @@ func _add_props(kind: String, spawns: Array) -> void:
 	sign_post.position = Vector3(-2.2, valley_height(Vector2(-2.2, 15.5)), 15.5)
 	sign_post.rotation.y = 0.35
 	add_child(sign_post)
+	# little scenes in the snow just behind the fence: snowmen, sleds, presents, a reindeer
+	var vx := _rng.randf_range(1.0, 3.0)
+	while vx < size.x - 1.0:
+		_place(Kit.vignette(_rng), Vector3(vx, 0, _rng.randf_range(-2.6, -1.4)))
+		vx += _rng.randf_range(3.5, 6.0)
+	for corner in [Vector3(-3.0, 0, -2.5), Vector3(size.x + 3.0, 0, -2.5)]:
+		_place(Kit.gift_tree(_rng), corner)
 	# scenery: themed props mixed with snowy firs, denser further away
 	for i in 70:
-		var p := Vector3(_rng.randf_range(-16, size.x + 16), 0, _rng.randf_range(-12, -0.8))
+		var p := Vector3(_rng.randf_range(-16, size.x + 16), 0, _rng.randf_range(-12, -3.2))
 		_place(_scenery(kind), p)
 	for side in [-1, 1]:
 		for i in 22:
@@ -359,6 +369,13 @@ func _add_props(kind: String, spawns: Array) -> void:
 
 func _scenery(kind: String) -> Node3D:
 	return Models.prop(kind if _rng.randf() < 0.7 else "fir", _rng)
+
+
+## A candy-cane fence post turned to face the arena (`yaw` 0 = along the far edge).
+func _place_post(index: int, pos: Vector3, yaw: float) -> void:
+	var post := Kit.cane(index)
+	post.rotation.y = yaw + 0.001  # non-zero: _place() keeps it instead of randomising
+	_place(post, pos)
 
 
 ## Puts a prop on the valley floor at (pos.x, pos.z); slightly sunk so it sits in the snow.
