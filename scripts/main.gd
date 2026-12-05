@@ -50,8 +50,9 @@ func show_menu() -> void:
 	box.custom_minimum_size = Vector2(640, 0)
 	box.add_theme_constant_override("separation", 14)
 	_center(root).add_child(box)
-	box.add_child(_text(Loc.t("title"), 76, Color(1, 1, 1)))
-	box.add_child(_text(Loc.t("subtitle"), 40, GOLD))
+	_add_menu_art(root)
+	box.add_child(_heavy(_text(Loc.t("title"), 76, Color(1, 1, 1))))
+	box.add_child(_heavy(_text(Loc.t("subtitle"), 40, GOLD)))
 	box.add_child(_spacer(26))
 	var play := _button(Loc.t("play"), 30)
 	play.pressed.connect(func(): start_level(clampi(Game.unlocked, 1, Game.LEVEL_COUNT)))
@@ -111,7 +112,7 @@ func show_result(win: bool, stats: Dictionary) -> void:
 	box.add_theme_constant_override("separation", 12)
 	_center(root).add_child(box)
 	var all_done := win and n >= Game.LEVEL_COUNT
-	box.add_child(_text(Loc.t("victory") if win else Loc.t("defeat"), 60, GOLD if win else Color(1, 0.6, 0.6)))
+	box.add_child(_heavy(_text(Loc.t("victory") if win else Loc.t("defeat"), 60, GOLD if win else Color(1, 0.6, 0.6))))
 	box.add_child(_text(Loc.t("level_%d" % n), 26, Color(1, 1, 1)))
 	if all_done:
 		var fin := _text(Loc.t("final"), 24, Color(1, 1, 1))
@@ -219,6 +220,29 @@ func _text(s: String, size: int, color: Color) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.1))
 	l.add_theme_constant_override("outline_size", 6)
 	return l
+
+
+func _heavy(l: Label) -> Label:
+	l.add_theme_font_override("font", Game.font_heavy)
+	l.add_theme_constant_override("outline_size", 10)
+	return l
+
+
+## The two heroes face each other on the sides of the menu: drawn by their own game code.
+func _add_menu_art(root: Control) -> void:
+	var w := get_viewport().get_visible_rect().size.x
+	var hero := Player.new()
+	hero.process_mode = Node.PROCESS_MODE_DISABLED
+	hero.position = Vector2(w * 0.5 - 470, 560)
+	root.add_child(hero)
+	hero.scale = Vector2.ONE * 3.6
+	var king := Mouse.new()
+	king.setup_king(1.0, Game.LEVEL_COUNT + 1 - Game.unlocked)
+	king.portrait = true
+	king.process_mode = Node.PROCESS_MODE_DISABLED
+	king.position = Vector2(w * 0.5 + 420, 560)
+	root.add_child(king)
+	king.scale = Vector2(-1.6, 1.6)  # facing the nutcracker
 
 
 func _spacer(h: int) -> Control:

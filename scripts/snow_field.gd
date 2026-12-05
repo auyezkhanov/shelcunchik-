@@ -33,6 +33,12 @@ void fragment() {
 	vec2 cellp = floor(p * 5.0);
 	float sp = step(0.988, hash(cellp)) * (0.5 + 0.5 * sin(TIME * 2.5 + hash(cellp) * 50.0));
 	snowc += sp * 0.45 * snow;
+	// drifts cast a soft shadow onto the ground below them (light from the top)
+	float above = texture(TEXTURE, UV - vec2(0.0, px.y * 0.9)).r;
+	g *= 1.0 - 0.38 * smoothstep(0.25, 0.55, above) * (1.0 - snow);
+	// cold blue rim where a drift ends, so snow reads as a raised layer
+	float rim = snow * (1.0 - smoothstep(0.42, 0.62, d.r + (n - 0.5) * 0.25));
+	snowc = mix(snowc, vec3(0.62, 0.72, 0.95), rim * 0.55);
 	vec3 col = mix(g, snowc, snow);
 	float water = smoothstep(0.15, 0.45, d.g);
 	col = mix(col, vec3(0.32, 0.45, 0.72) + 0.06 * sin(TIME * 2.0 + p.x), water * 0.85);

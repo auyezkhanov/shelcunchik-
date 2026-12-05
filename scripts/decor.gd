@@ -2,6 +2,9 @@ class_name Decor
 extends Node2D
 ## Static scenery around the arena edge: themed props and mouse holes.
 
+## How far past the 1280-wide design area wide screens can show.
+const SIDE := 700.0
+
 var prop := "lollipop"
 var spawns: Array = []
 var _rng := RandomNumberGenerator.new()
@@ -16,10 +19,11 @@ func _draw() -> void:
 	# soft border band outside the arena
 	var a: Rect2 = Level.ARENA
 	var band := Color(0.12, 0.1, 0.2, 0.55)
-	draw_rect(Rect2(0, 0, 1280, a.position.y), band)
-	draw_rect(Rect2(0, a.end.y, 1280, 720 - a.end.y), band)
-	draw_rect(Rect2(0, 0, a.position.x, 720), band)
-	draw_rect(Rect2(a.end.x, 0, 1280 - a.end.x, 720), band)
+	draw_rect(Rect2(-SIDE, -SIDE, 1280 + SIDE * 2, a.position.y + SIDE), band)
+	draw_rect(Rect2(-SIDE, a.end.y, 1280 + SIDE * 2, 720 - a.end.y + SIDE), band)
+	draw_rect(Rect2(-SIDE, 0, a.position.x + SIDE, 720), band)
+	draw_rect(Rect2(a.end.x, 0, 1280 - a.end.x + SIDE, 720), band)
+	_draw_side_props()
 	for s in spawns:
 		_hole(s)
 	var xs := range(60, 1260, 120)
@@ -28,6 +32,18 @@ func _draw() -> void:
 	for x in xs:
 		if _rng.randf() < 0.6:
 			_prop(Vector2(x + _rng.randf_range(-20, 20), 716))
+
+
+func _draw_side_props() -> void:
+	# snowy ground with scattered props beyond the arena, left and right
+	for side in [-1, 1]:
+		var x0: float = -SIDE if side < 0 else 1280.0
+		draw_rect(Rect2(x0, 0, SIDE, 720), Color(0.86, 0.9, 1.0, 0.9))
+		for row in range(0, 7):
+			for col in range(0, 5):
+				var x: float = (-40.0 - col * 120.0) if side < 0 else (1320.0 + col * 120.0)
+				var y := 70.0 + row * 110.0 + (55.0 if col % 2 == 1 else 0.0)
+				_prop(Vector2(x + _rng.randf_range(-25, 25), y + _rng.randf_range(-15, 15)))
 
 
 func _hole(p: Vector2) -> void:

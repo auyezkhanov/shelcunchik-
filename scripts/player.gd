@@ -40,7 +40,11 @@ var _bot_roll_t := 4.0
 var _bot_rolled := 0
 
 
+const DRAW_SCALE := 1.2
+
+
 func _ready() -> void:
+	scale = Vector2.ONE * DRAW_SCALE
 	var light := PointLight2D.new()
 	light.texture = Fx.light_texture()
 	light.texture_scale = 2.2
@@ -219,7 +223,7 @@ func _draw() -> void:
 	var step := sin(_walk_t) * 4.0 if vel.length() > 30.0 else 0.0
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
 	# shadow
-	_ellipse(Vector2(0, 2), 18, 6, Color(0, 0, 0, 0.3 * a))
+	_ellipse(Vector2(0, 2), 20, 7, Color(0.05, 0.02, 0.1, 0.4 * a))
 	# legs + boots
 	draw_rect(Rect2(-9, -14 + step * 0.3, 7, 14), Color(0.95, 0.95, 0.98, a))
 	draw_rect(Rect2(2, -14 - step * 0.3, 7, 14), Color(0.95, 0.95, 0.98, a))

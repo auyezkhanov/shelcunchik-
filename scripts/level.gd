@@ -10,6 +10,7 @@ const ARENA := Rect2(24, 72, 1232, 628)
 const SPAWNS := [Vector2(70, 130), Vector2(1210, 130), Vector2(70, 650), Vector2(1210, 650), Vector2(640, 100)]
 const SPAWN_INTERVAL := 0.7
 const INTRO_TIME := 2.2
+const FADE_IN_TIME := 0.9
 
 var level_num := 1
 var cfg: Dictionary
@@ -88,6 +89,7 @@ func _build_overlays() -> void:
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 5
 	add_child(hud_layer)
+	hud_layer.add_child(_make_fade_in())
 	hud = Hud.new()
 	hud.level = self
 	hud_layer.add_child(hud)
@@ -114,6 +116,18 @@ func _make_snowfall() -> CPUParticles2D:
 	p.scale_amount_max = 4.0
 	p.color = Color(1, 1, 1, 0.75)
 	return p
+
+
+func _make_fade_in() -> ColorRect:
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.color = Color(0.02, 0.02, 0.06)
+	r.ready.connect(func():
+		var tw := r.create_tween()
+		tw.tween_property(r, "modulate:a", 0.0, FADE_IN_TIME).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(r.queue_free))
+	return r
 
 
 func _make_vignette() -> ColorRect:

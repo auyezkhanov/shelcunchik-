@@ -10,9 +10,35 @@ var best: Dictionary = {}  # "1" -> best score
 var current_level: int = 1
 
 
+var font_ui: FontVariation
+var font_heavy: FontVariation
+
+
 func _ready() -> void:
 	_setup_input()
 	_load()
+	_setup_fonts()
+
+
+func _setup_fonts() -> void:
+	var base: FontFile = load("res://assets/fonts/Nunito.ttf")
+	font_ui = _weighted(base, 700)
+	font_heavy = _weighted(base, 900)
+	# UI lives in CanvasLayers, which do not inherit the window theme, so patch the
+	# default theme itself. The project custom font fills the per-type font slots.
+	var theme := ThemeDB.get_default_theme()
+	theme.default_font = font_ui
+	for type_name in ["Label", "Button", "RichTextLabel", "LineEdit", "TooltipLabel"]:
+		theme.set_font("font", type_name, font_ui)
+
+
+## Nunito.ttf is variable; its default instance is ExtraLight, so pick weight on the wght axis.
+func _weighted(base: Font, weight: int) -> FontVariation:
+	var fv := FontVariation.new()
+	fv.base_font = base
+	var ts := TextServerManager.get_primary_interface()
+	fv.variation_opentype = {ts.name_to_tag("weight"): weight}
+	return fv
 
 
 func _setup_input() -> void:

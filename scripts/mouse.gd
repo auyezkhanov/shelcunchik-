@@ -28,7 +28,14 @@ const MELT_RADIUS := 26.0
 const MELT_RATE := 1.4
 
 
+const DRAW_SCALE := 1.15
+
+## Menu art: drawn only, no HP bar.
+var portrait := false
+
+
 func _ready() -> void:
+	scale = Vector2.ONE * DRAW_SCALE
 	if has_candle:
 		var light := PointLight2D.new()
 		light.texture = Fx.light_texture()
@@ -159,7 +166,7 @@ func _draw() -> void:
 	if state == State.WINDUP:
 		hop = sin(_t * 60.0) * 2.0
 		draw_line(Vector2.ZERO, _dash_dir * 140.0, Color(1, 0.2, 0.2, 0.45), 6.0)
-	draw_colored_polygon(Fx.ellipse(Vector2(0, 2), 16 * s, 6 * s), Color(0, 0, 0, 0.3))
+	draw_colored_polygon(Fx.ellipse(Vector2(0, 2), 17 * s, 6.5 * s), Color(0.05, 0.02, 0.1, 0.4))
 	draw_set_transform(Vector2(0, -hop), 0.0, Vector2(dir, 1.0))
 	var fur := Color(0.55, 0.53, 0.6) if not is_king else Color(0.42, 0.38, 0.48)
 	# tail
@@ -198,7 +205,7 @@ func _draw() -> void:
 	if _flash > 0.0:
 		draw_colored_polygon(Fx.ellipse(Vector2(4 * s, -12 * s), 20 * s, 14 * s), flash * Color(1, 1, 1, 0.7))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if is_king and state != State.FLEE:
+	if is_king and state != State.FLEE and not portrait:
 		_draw_hp_bar()
 
 
