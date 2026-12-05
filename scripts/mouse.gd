@@ -22,6 +22,21 @@ var _dash_timer := 3.0
 var _state_t := 0.0
 var _dash_dir := Vector2.ZERO
 var _said_half := false
+var has_candle := false
+
+const MELT_RADIUS := 26.0
+const MELT_RATE := 1.4
+
+
+func _ready() -> void:
+	if has_candle:
+		var light := PointLight2D.new()
+		light.texture = Fx.light_texture()
+		light.texture_scale = 1.2
+		light.energy = 0.6
+		light.color = Color(1.0, 0.65, 0.3)
+		light.position = Vector2(22, -26)
+		add_child(light)
 
 
 func setup_king(king_hp: float, crowns: int) -> void:
@@ -44,6 +59,8 @@ func _physics_process(delta: float) -> void:
 		_king_logic(delta, player)
 	else:
 		_chase(delta, player)
+	if has_candle:
+		level.field.melt(position, MELT_RADIUS, MELT_RATE * delta)
 	# separation from other mice
 	for other in level.mice:
 		if other == self:
@@ -63,7 +80,8 @@ func _chase(delta: float, player) -> void:
 	var to: Vector2 = (player.position - position).normalized()
 	var side := to.orthogonal() * sin(_t * 3.0 + _wobble) * 0.45
 	var desired := (to + side).normalized() * speed
-	vel = vel.lerp(desired, clampf(6.0 * delta, 0.0, 1.0))
+	var grip := 1.0 if level.field.is_ice(position) else 6.0  # mice slide on ice
+	vel = vel.lerp(desired, clampf(grip * delta, 0.0, 1.0))
 
 
 func _king_logic(delta: float, player) -> void:
@@ -170,6 +188,11 @@ func _draw() -> void:
 	# whiskers
 	draw_line(Vector2(22 * s, -17 * s), Vector2(30 * s, -20 * s), Color(0.2, 0.2, 0.2), 1.0)
 	draw_line(Vector2(22 * s, -16 * s), Vector2(30 * s, -14 * s), Color(0.2, 0.2, 0.2), 1.0)
+	if has_candle:
+		draw_rect(Rect2(19, -30, 5, 14), Color(0.98, 0.95, 0.85))
+		var fl := 1.0 + sin(_t * 25.0) * 0.15
+		draw_colored_polygon(Fx.ellipse(Vector2(21.5, -35), 3.5 * fl, 6 * fl), Color(1.0, 0.7, 0.2))
+		draw_colored_polygon(Fx.ellipse(Vector2(21.5, -34), 1.8, 3.2), Color(1.0, 0.95, 0.7))
 	if is_king:
 		_draw_crowns(s)
 	if _flash > 0.0:

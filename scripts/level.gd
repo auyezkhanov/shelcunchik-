@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 			_tick_spawning(delta)
 			if not _throw_hint_done and _elapsed > 4.0:
 				_throw_hint_done = true
-				hint("hint_throw")
+				hint(cfg.get("hint", "hint_throw"))
 			if _to_spawn == 0 and mice.is_empty():
 				if _wave + 1 < cfg["waves"].size():
 					_start_wave(_wave + 1)
@@ -182,6 +182,7 @@ func _tick_spawning(delta: float) -> void:
 	m.max_hp = m.hp
 	m.speed = cfg["mouse_speed"] * randf_range(0.85, 1.15)
 	m.position = SPAWNS[randi() % SPAWNS.size()]
+	m.has_candle = randf() < float(cfg.get("candle", 0.0))
 	m.defeated.connect(_on_mouse_defeated)
 	mice.append(m)
 	_entities.add_child(m)
@@ -248,6 +249,14 @@ func spawn_snowball(pos: Vector2, dir: Vector2) -> void:
 	b.dir = dir
 	b.position = pos
 	_entities.add_child(b)
+
+
+func spawn_big_ball(pos: Vector2) -> BigBall:
+	var b := BigBall.new()
+	b.level = self
+	b.position = pos
+	_entities.add_child(b)
+	return b
 
 
 func clamp_to_arena(p: Vector2, r: float) -> Vector2:

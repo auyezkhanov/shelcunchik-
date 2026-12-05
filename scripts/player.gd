@@ -28,13 +28,15 @@ var _invuln := 0.0
 var _walk_t := 0.0
 var _empty_warned := false
 var _throw_anim := 0.0
+var _ball: BigBall = null
+var _roll_dir := Vector2.RIGHT
 
 
 func _ready() -> void:
 	var light := PointLight2D.new()
 	light.texture = Fx.light_texture()
 	light.texture_scale = 2.2
-	light.energy = 0.75
+	light.energy = 0.45
 	light.color = Color(1.0, 0.93, 0.8)
 	add_child(light)
 
@@ -45,7 +47,8 @@ func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var on_ice: bool = level.field.is_ice(position)
 	var accel := ICE_ACCEL if on_ice else GROUND_ACCEL
-	vel = vel.lerp(input * SPEED, clampf(accel * delta, 0.0, 1.0))
+	var top_speed := SPEED * (0.7 if _ball != null else 1.0)
+	vel = vel.lerp(input * top_speed, clampf(accel * delta, 0.0, 1.0))
 	position += vel * delta
 	position = level.clamp_to_arena(position, RADIUS)
 	if absf(vel.x) > 10.0:
@@ -55,9 +58,31 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_invuln -= delta
 	_throw_anim = maxf(0.0, _throw_anim - delta * 5.0)
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _cooldown <= 0.0:
+	_update_ball(input, delta)
+	if _ball == null and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _cooldown <= 0.0:
 		_throw(get_global_mouse_position())
 	queue_redraw()
+
+
+func _update_ball(input: Vector2, delta: float) -> void:
+	var holding := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if holding and _ball == null:
+		_ball = level.spawn_big_ball(position + Vector2(facing * 30, 6))
+		_roll_dir = Vector2(facing, 0)
+	if _ball == null:
+		return
+	if not is_instance_valid(_ball):
+		_ball = null
+		return
+	if input.length() > 0.1:
+		_roll_dir = input.normalized()
+	if holding:
+		_ball.push(position + _roll_dir * (_ball.radius + 18.0) + Vector2(0, 6), delta)
+	else:
+		var dir := (get_global_mouse_position() - _ball.position).normalized()
+		_ball.launch(dir if dir != Vector2.ZERO else _roll_dir)
+		_ball = null
+		_throw_anim = 1.0
 
 
 func _gather(delta: float) -> void:

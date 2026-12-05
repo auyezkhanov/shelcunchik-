@@ -22,8 +22,6 @@ var _bubbles: Array = []  # [label, node, ttl]
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fit_viewport()
-	get_viewport().size_changed.connect(_fit_viewport)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title = _label(46, Color(1, 1, 1))
 	_stretch_h(_title, 0.38, -80, 80)
@@ -44,11 +42,6 @@ func _label(size: int, color: Color) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
-
-
-func _fit_viewport() -> void:
-	position = Vector2.ZERO
-	size = get_viewport_rect().size
 
 
 func _stretch_h(c: Control, anchor_y: float, top: float, bottom: float) -> void:

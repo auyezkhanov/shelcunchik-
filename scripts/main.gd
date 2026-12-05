@@ -33,6 +33,11 @@ func _clear() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _level and event.is_action_pressed("pause"):
 		_toggle_pause()
+	# demo shortcut for mentor calls: F9 in the menu unlocks every level
+	if _level == null and event is InputEventKey and event.pressed and event.keycode == KEY_F9:
+		Game.unlocked = Game.LEVEL_COUNT
+		Game.save()
+		show_menu()
 
 
 # ---------- menu ----------

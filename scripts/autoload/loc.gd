@@ -12,9 +12,9 @@ const S := {
 	"levels": {"ru": "Уровни", "kk": "Деңгейлер", "en": "Levels"},
 	"best": {"ru": "Рекорд", "kk": "Рекорд", "en": "Best"},
 	"controls": {
-		"ru": "WASD — ходить   ·   ЛКМ — снежок   ·   Esc — пауза",
-		"kk": "WASD — жүру   ·   Тінтуір — қар лақтыру   ·   Esc — үзіліс",
-		"en": "WASD — move   ·   LMB — snowball   ·   Esc — pause"},
+		"ru": "WASD — ходить   ·   ЛКМ — снежок   ·   ПКМ — катать ком   ·   Esc — пауза",
+		"kk": "WASD — жүру   ·   Сол батырма — қар лақтыру   ·   Оң батырма — кесек домалату   ·   Esc — үзіліс",
+		"en": "WASD — move   ·   LMB — snowball   ·   RMB — roll a big ball   ·   Esc — pause"},
 	"mentor": {"ru": "Механик Дроссельмейер", "kk": "Механик Дроссельмейер", "en": "Drosselmeier the Mechanic"},
 	"hint_move": {
 		"ru": "Щелкунчик, мыши наступают! Ходи по сугробам (WASD) — так набирается снег.",
@@ -24,6 +24,18 @@ const S := {
 		"ru": "Левая кнопка мыши — снежок туда, где курсор. Снег под ногами — твои патроны!",
 		"kk": "Тінтуірдің сол батырмасы — курсор жаққа қар лақтыру. Аяқ астындағы қар — сенің оғың!",
 		"en": "Left mouse button throws a snowball at the cursor. The snow underfoot is your ammo!"},
+	"hint_roll": {
+		"ru": "Зажми правую кнопку и иди по снегу — скатаешь ком! Отпусти — он полетит к курсору и снесёт мышей.",
+		"kk": "Оң батырманы басып тұрып қармен жүр — үлкен кесек домалайды! Жіберсең — курсорға қарай ұшып, тышқандарды құлатады.",
+		"en": "Hold the right mouse button and walk over snow to roll a snowball! Release to send it at the cursor."},
+	"hint_melt": {
+		"ru": "Осторожно, мыши со свечами! Где они прошли, снег тает в лужи — там снега не набрать.",
+		"kk": "Абай бол, шам ұстаған тышқандар! Олар өткен жерде қар еріп, шалшыққа айналады.",
+		"en": "Careful, candle mice! Snow melts into puddles wherever they walk."},
+	"hint_ice": {
+		"ru": "Лужи замерзают в лёд. На льду скользят все — и ты, и мыши!",
+		"kk": "Шалшықтар мұзға айналады. Мұзда бәрі тайғанайды — сен де, тышқандар да!",
+		"en": "Puddles freeze into ice. Everyone slides on ice — you and the mice!"},
 	"hint_empty": {
 		"ru": "Снег кончился! Пройдись по белым сугробам.",
 		"kk": "Қар бітті! Ақ қар үстімен жүріп өт.",
