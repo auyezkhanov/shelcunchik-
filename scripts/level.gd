@@ -160,8 +160,29 @@ void fragment() {
 	return r
 
 
+var helper: Player
+
+
+## The partner's Nutcracker comes and goes with the co-op connection (not on the sled run,
+## where there is one sled).
+func _sync_helper() -> void:
+	var want: bool = Coop.connected and cfg.get("mode", "battle") != "sled"
+	if want and helper == null:
+		helper = Player.new()
+		helper.level = self
+		helper.helper = true
+		_entities.add_child(helper)
+		mode.setup_player(helper)
+		helper.position = clamp_player(player.position + Vector2(56, 0), Player.RADIUS)
+		Fx.burst(fx_layer, helper.position, Color(0.5, 0.8, 1.0), 20, 200.0, 0.8)
+	elif not want and helper != null:
+		helper.queue_free()
+		helper = null
+
+
 func _process(delta: float) -> void:
 	_update_hitstop(delta)
+	_sync_helper()
 	var aim: Vector2 = player._aim_point()
 	var focus = mode.camera_focus()
 	if focus == null:

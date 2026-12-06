@@ -39,6 +39,10 @@ var _ball: BigBall = null
 var _roll_dir := Vector2.RIGHT
 # Dev-only autopilot (run with `-- --autoplay`) used to smoke-test whole levels.
 var _bot := OS.get_cmdline_user_args().has("--autoplay")
+## The co-op partner's Nutcracker: steered over the network (Coop), aims by itself and
+## cannot be hurt, so a dropped connection never costs the host a life.
+var helper := false
+const HELPER_AIM_RANGE := 520.0
 var _bot_move := Vector2.ZERO
 var _bot_aim := Vector2.ZERO
 var _bot_fire := false
@@ -69,6 +73,12 @@ func _ready() -> void:
 	rig = NutcrackerRig.new()
 	rig.scale = Vector3.ONE * RIG_SCALE
 	level.stage.entities.add_child(rig)
+	if helper:
+		_bot = true
+		# a blue pennant over the shako tells the two Nutcrackers apart
+		var blue := Models.mat(Color(0.3, 0.65, 1.0), 0.3, 0.0, 1.2)
+		Models.add(rig, Models.cyl(0.015, 0.015, 0.5, 6), Models.gold(), Vector3(0, 2.95, 0))
+		Models.add(rig, Models.prism(Vector3(0.34, 0.22, 0.03)), blue, Vector3(0.18, 3.1, 0), Vector3.ONE, Vector3(0, 0, -PI / 2))
 	_sync_rig(0.0)
 
 
@@ -100,7 +110,9 @@ func _physics_process(delta: float) -> void:
 	if not level.is_playing():
 		vel = vel.lerp(Vector2.ZERO, clampf(GROUND_ACCEL * delta, 0.0, 1.0))
 		return
-	if _bot and not level.mode.bot_think(self, delta):
+	if helper:
+		_helper_think()
+	elif _bot and not level.mode.bot_think(self, delta):
 		_bot_think(delta)
 	var input := _move_input()
 	var on_ice: bool = level.field.is_ice(position)
@@ -125,6 +137,22 @@ func _physics_process(delta: float) -> void:
 	_wall_cd -= delta
 	if can_build and _build_pressed() and _wall_cd <= 0.0:
 		_build_wall()
+
+
+func _helper_think() -> void:
+	_bot_move = Coop.move
+	_bot_fire = Coop.fire
+	_bot_roll = Coop.roll
+	_bot_build = Coop.build
+	var best_d := HELPER_AIM_RANGE
+	_bot_aim = position + _face_dir * 200.0
+	for m in level.mice:
+		if not is_instance_valid(m) or m.state == Mouse.State.FLEE:
+			continue
+		var d := position.distance_to(m.position)
+		if d < best_d:
+			best_d = d
+			_bot_aim = m.position
 
 
 func _move_input() -> Vector2:
@@ -268,7 +296,7 @@ func _throw(target: Vector2) -> void:
 	if snow < SNOWBALL_COST:
 		_cooldown = 0.35
 		Sfx.play("empty")
-		if not _empty_warned:
+		if not _empty_warned and not helper:
 			_empty_warned = true
 			level.hint("hint_empty")
 		return
@@ -287,7 +315,7 @@ func _throw(target: Vector2) -> void:
 
 
 func hurt(from: Vector2) -> void:
-	if _invuln > 0.0 or not alive:
+	if _invuln > 0.0 or not alive or helper:
 		return
 	hp -= 1
 	_invuln = INVULN_TIME

@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 Game="*res://scripts/autoload/game.gd"
 Loc="*res://scripts/autoload/loc.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
+Coop="*res://scripts/autoload/coop.gd"
 
 [display]
 
