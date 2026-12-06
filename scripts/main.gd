@@ -35,6 +35,49 @@ func _ready() -> void:
 		show_menu()
 
 
+var _rotate_layer: CanvasLayer
+var _rotate_paused := false
+
+
+## The game is laid out for a wide screen: a phone held upright gets a "turn it" card
+## (and a pause) instead of a cramped picture.
+func _process(_delta: float) -> void:
+	var view := get_viewport().get_visible_rect().size
+	var upright := view.x < view.y * 0.9
+	if upright == (_rotate_layer != null):
+		return
+	if not upright:
+		_rotate_layer.queue_free()
+		_rotate_layer = null
+		if _rotate_paused:
+			get_tree().paused = false
+		_rotate_paused = false
+		return
+	_rotate_layer = CanvasLayer.new()
+	_rotate_layer.layer = 100
+	var dark := ColorRect.new()
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.color = Color(0.03, 0.04, 0.12)
+	_rotate_layer.add_child(dark)
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_CENTER)
+	col.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	col.grow_vertical = Control.GROW_DIRECTION_BOTH
+	col.add_theme_constant_override("separation", 18)
+	var pic := _icon("crown", 140)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(pic)
+	var label := _heavy(_text(Loc.t("rotate"), 44, GOLD))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(minf(view.x - 60.0, 560.0), 0)
+	col.add_child(label)
+	_rotate_layer.add_child(col)
+	add_child(_rotate_layer)
+	if _level != null and not get_tree().paused:
+		get_tree().paused = true
+		_rotate_paused = true
+
+
 func _clear() -> void:
 	get_tree().paused = false
 	Sfx.play_music("calm")
@@ -117,7 +160,7 @@ func show_menu() -> void:
 	play.grab_focus()
 
 
-const CARD := Vector2(128, 168)
+const CARD := Vector2(128, 184)
 const GAME_ICONS := ["snowball", "mouse", "flake", "rink", "tree", "sled", "king"]
 
 

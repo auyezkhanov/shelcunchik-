@@ -111,6 +111,19 @@ func follow(p: Vector2, snap: bool = false) -> void:
 	var k := 1.0 if snap else 1.0 - exp(-CAM_FOLLOW * get_process_delta_time())
 	_cam_target = _cam_target.lerp(t, k)
 	camera.look_at_from_position(_cam_target + cam_offset, _cam_target)
+	_fit_camera()
+
+
+## A phone held upright: keep the arena's width in view (as a 16:9 screen shows it) and let
+## the extra height show more of the far side, instead of zooming into the middle.
+func _fit_camera() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var upright := view.x < view.y * 1.2
+	var want := Camera3D.KEEP_WIDTH if upright else Camera3D.KEEP_HEIGHT
+	if camera.keep_aspect == want:
+		return
+	camera.keep_aspect = want
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(cam_fov) * 0.5) * 16.0 / 9.0)) if upright else cam_fov
 
 
 func _process(delta: float) -> void:
