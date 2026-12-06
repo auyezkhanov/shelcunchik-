@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Щелкунчик: играть вместе</title>
+<style>
+	html, body { margin: 0; height: 100%; background: #070a1f; color: #fff; overflow: hidden;
+		font-family: system-ui, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+	#lobby { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; }
+	h1 { margin: 0; font-size: 28px; color: #ffcc4d; }
+	#code { font-size: 34px; letter-spacing: 8px; width: 200px; text-align: center; padding: 10px; border-radius: 14px;
+		border: 2px solid #ffcc4d; background: #10143a; color: #fff; }
+	button.go { font-size: 22px; font-weight: 700; padding: 12px 34px; border-radius: 16px; border: 0; background: #e5283c; color: #fff; }
+	#status { min-height: 22px; color: #b9c2ff; }
+	#stage { position: absolute; inset: 0; display: none; }
+	video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+	.pad { position: absolute; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .12); }
+	#stick { left: 26px; bottom: 26px; width: 130px; height: 130px; }
+	#knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 255, 255, .6); }
+	.btn { display: flex; align-items: center; justify-content: center; font-size: 26px; }
+	#fire { right: 26px; bottom: 26px; width: 100px; height: 100px; }
+	#roll { right: 140px; bottom: 40px; width: 74px; height: 74px; }
+	#build { right: 46px; bottom: 140px; width: 66px; height: 66px; }
+	.btn.on { background: rgba(255, 204, 77, .45); }
+	#who { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px;
+		background: rgba(7, 10, 31, .7); color: #7fc4ff; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="lobby">
+	<h1>Щелкунчик: играть вместе</h1>
+	<div>Код с экрана первого игрока</div>
+	<input id="code" inputmode="numeric" maxlength="4" autocomplete="off">
+	<button class="go" id="go">Войти</button>
+	<div id="status"></div>
+</div>
+<div id="stage">
+	<video id="video" autoplay playsinline muted></video>
+	<div id="who">Ты — гусар с синим флажком</div>
+	<div class="pad" id="stick"><div id="knob"></div></div>
+	<div class="pad btn" id="roll">⬤</div>
+	<div class="pad btn" id="build">▦</div>
+	<div class="pad btn" id="fire">❄</div>
+</div>
+<script src="peerjs.min.js"></script>
+<script>
+(function () {
+	const PREFIX = "nutcracker-snow-";
+	const SEND_HZ = 30;
+	const STICK_REACH = 45;
+	const $ = (id) => document.getElementById(id);
+	const state = { mx: 0, my: 0, fire: 0, roll: 0, build: 0 };
+	const keys = {};
+	let conn = null;
+
+	const codeBox = $("code");
+	codeBox.value = (new URLSearchParams(location.search).get("c") || "").replace(/\D/g, "").slice(0, 4);
+
+	function say(text) { $("status").textContent = text; }
+
+	function join() {
+		const code = codeBox.value.replace(/\D/g, "");
+		if (code.length !== 4) { say("Нужен код из 4 цифр"); return; }
+		say("Соединяюсь…");
+		const peer = new Peer();
+		peer.on("error", (e) => say(e.type === "peer-unavailable" ? "Игра с таким кодом не найдена" : "Нет связи: " + e.type));
+		peer.on("call", (call) => {
+			call.answer();
+			call.on("stream", (stream) => {
+				$("video").srcObject = stream;
+				$("lobby").style.display = "none";
+				$("stage").style.display = "block";
+			});
+		});
+		peer.on("open", () => {
+			conn = peer.connect(PREFIX + code, { reliable: false });
+			conn.on("close", () => { conn = null; location.reload(); });
+		});
+	}
+	$("go").addEventListener("click", join);
+	if (codeBox.value.length === 4) join();
+
+	// virtual stick
+	const stick = $("stick");
+	const knob = $("knob");
+	function stickMove(e) {
+		const r = stick.getBoundingClientRect();
+		let dx = e.clientX - (r.left + r.width / 2);
+		let dy = e.clientY - (r.top + r.height / 2);
+		const len = Math.hypot(dx, dy);
+		if (len > STICK_REACH) { dx *= STICK_REACH / len; dy *= STICK_REACH / len; }
+		knob.style.transform = "translate(" + dx + "px," + dy + "px)";
+		state.mx = dx / STICK_REACH;
+		state.my = dy / STICK_REACH;
+	}
+	function stickEnd() { knob.style.transform = ""; state.mx = 0; state.my = 0; }
+	stick.addEventListener("pointerdown", (e) => { stick.setPointerCapture(e.pointerId); stickMove(e); });
+	stick.addEventListener("pointermove", (e) => { if (stick.hasPointerCapture(e.pointerId)) stickMove(e); });
+	stick.addEventListener("pointerup", stickEnd);
+	stick.addEventListener("pointercancel", stickEnd);
+
+	for (const name of ["fire", "roll", "build"]) {
+		const el = $(name);
+		const set = (on) => { state[name] = on ? 1 : 0; el.classList.toggle("on", on); };
+		el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); set(true); });
+		el.addEventListener("pointerup", () => set(false));
+		el.addEventListener("pointercancel", () => set(false));
+	}
+
+	// keyboard for a guest on a computer: WASD / arrows, J snowball, K roll, L wall
+	addEventListener("keydown", (e) => { keys[e.code] = true; });
+	addEventListener("keyup", (e) => { keys[e.code] = false; });
+	function keyAxis(neg1, neg2, pos1, pos2) {
+		return ((keys[pos1] || keys[pos2]) ? 1 : 0) - ((keys[neg1] || keys[neg2]) ? 1 : 0);
+	}
+
+	setInterval(() => {
+		if (!conn || !conn.open) return;
+		const kx = keyAxis("KeyA", "ArrowLeft", "KeyD", "ArrowRight");
+		const ky = keyAxis("KeyW", "ArrowUp", "KeyS", "ArrowDown");
+		conn.send([
+			kx !== 0 ? kx : state.mx,
+			ky !== 0 ? ky : state.my,
+			state.fire || (keys["KeyJ"] ? 1 : 0),
+			state.roll || (keys["KeyK"] ? 1 : 0),
+			state.build || (keys["KeyL"] ? 1 : 0),
+		]);
+	}, 1000 / SEND_HZ);
+})();
+</script>
+</body>
+</html>

@@ -169,6 +169,17 @@ const S := {
 	"story_skip": {"ru": "Пропустить", "kk": "Өткізу", "en": "Skip"},
 	"chapter_of": {"ru": "Глава %d из %d", "kk": "%d-тарау, барлығы %d", "en": "Chapter %d of %d"},
 	"rotate": {"ru": "Поверните телефон горизонтально", "kk": "Телефонды көлденең бұрыңыз", "en": "Turn your phone sideways"},
+	"coop_btn": {"ru": "Играть вместе", "kk": "Бірге ойнау", "en": "Play together"},
+	"coop_hint": {
+		"ru": "Второй игрок: наведи камеру телефона на QR-код или открой ссылку и введи код. Он увидит твой экран и будет управлять вторым Щелкунчиком.",
+		"kk": "Екінші ойыншы: телефон камерасын QR-кодқа бағытта немесе сілтемені ашып, кодты енгіз. Ол сенің экраныңды көріп, екінші Щелкунчикті басқарады.",
+		"en": "Second player: point your phone camera at the QR code, or open the link and type the code. They will see your screen and steer a second Nutcracker."},
+	"coop_loading": {"ru": "Открываю комнату…", "kk": "Бөлме ашылуда…", "en": "Opening a room…"},
+	"coop_waiting": {"ru": "Жду второго игрока…", "kk": "Екінші ойыншыны күтудемін…", "en": "Waiting for the second player…"},
+	"coop_connected": {"ru": "Второй игрок с нами!", "kk": "Екінші ойыншы қосылды!", "en": "The second player is in!"},
+	"coop_error": {"ru": "Нет связи с сервером комнат. Проверь интернет.", "kk": "Бөлмелер серверімен байланыс жоқ. Интернетті тексер.", "en": "Cannot reach the room server. Check the internet."},
+	"coop_code": {"ru": "Код: %s", "kk": "Код: %s", "en": "Code: %s"},
+	"back": {"ru": "Назад", "kk": "Артқа", "en": "Back"},
 	"chapter_go": {"ru": "В путь!", "kk": "Жолға!", "en": "Onward!"},
 	"chapter_1": {
 		"ru": "Через рукав старой лисьей шубы Щелкунчик ведёт Мари в Кукольное царство. Но на Леденцовом лугу уже хозяйничают мыши — а семиглавый король носит семь корон.",

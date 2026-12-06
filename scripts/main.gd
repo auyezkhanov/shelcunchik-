@@ -141,6 +141,10 @@ func show_menu() -> void:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN))
 		row.add_child(fs)
+	if Coop.available():
+		var together := _button(Loc.t("coop_btn"), 18, false)
+		together.pressed.connect(show_coop)
+		row.add_child(together)
 	top.add_child(row)
 	if Game.total_best() > 0:
 		top.add_child(_text("%s: %d" % [Loc.t("best"), Game.total_best()], 20, GOLD))
@@ -400,6 +404,66 @@ var _finale_wooden := false
 const FINALE_BEATS := ["finale_1", "finale_2", "finale_3", "finale_4"]
 ## The beat on which the spell breaks and the Nutcracker becomes the young Drosselmeier.
 const FINALE_TRANSFORM_BEAT := 2
+
+
+## Co-op lobby: the room code and its QR, the connection status, and on to the game.
+func show_coop() -> void:
+	_clear()
+	Coop.host()
+	var root := _backdrop()
+	_screen = root
+	var panel := PanelContainer.new()
+	var style := Hud.panel_style(22)
+	style.set_content_margin_all(26)
+	style.bg_color = Color(0.05, 0.07, 0.18, 0.9)
+	panel.add_theme_stylebox_override("panel", style)
+	_center(root).add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	box.add_child(_heavy(_text(Loc.t("coop_btn"), 40, GOLD)))
+	var code := Coop.qr()
+	if code["size"] > 0:
+		var pic := Control.new()
+		pic.custom_minimum_size = Vector2(COOP_QR_PX, COOP_QR_PX)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		pic.draw.connect(func(): _draw_qr(pic, code))
+		box.add_child(pic)
+		box.add_child(_heavy(_text(Loc.t("coop_code") % Coop.code, 44, Color(1, 1, 1))))
+		box.add_child(_text(Coop.join_url(), 16, Color(0.7, 0.8, 1.0)))
+	var status_key := "coop_error" if Coop.status.begins_with("error") else "coop_" + Coop.status
+	box.add_child(_heavy(_text(Loc.t(status_key), 24, Color(0.6, 1.0, 0.7) if Coop.connected else Color(1, 1, 1))))
+	var hint := _text(Loc.t("coop_hint"), 18, Color(0.85, 0.9, 1.0))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(560, 0)
+	box.add_child(hint)
+	var play := _button(Loc.t("play"), 28)
+	play.pressed.connect(func(): show_chapter(clampi(Game.unlocked, 1, Game.LEVEL_COUNT)))
+	box.add_child(play)
+	var back := _button(Loc.t("back"), 20, false)
+	back.pressed.connect(func():
+		Coop.stop()
+		show_menu())
+	box.add_child(back)
+	play.grab_focus()
+	# redraw when the room opens or the partner arrives, while this screen is still up
+	Coop.status_changed.connect(func(_s: String):
+		if _screen == root:
+			show_coop(), CONNECT_ONE_SHOT)
+
+
+const COOP_QR_PX := 196.0
+
+
+func _draw_qr(pic: Control, code: Dictionary) -> void:
+	var n: int = code["size"]
+	var dark: PackedByteArray = code["dark"]
+	var quiet := 2  # light margin, in modules, that scanners need around the code
+	var cell := COOP_QR_PX / float(n + quiet * 2)
+	pic.draw_rect(Rect2(Vector2.ZERO, Vector2(COOP_QR_PX, COOP_QR_PX)), Color(1, 1, 1))
+	for i in dark.size():
+		if dark[i] == 1:
+			pic.draw_rect(Rect2(Vector2((i % n) + quiet, (i / n) + quiet) * cell, Vector2(cell, cell) * 1.02), Color(0.03, 0.03, 0.1))
 
 
 ## A page of the storybook before a level: the road through the Doll Kingdom with the
