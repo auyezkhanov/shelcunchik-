@@ -19,7 +19,7 @@ const DATA := [
 		 "ground": Color(0.95, 0.58, 0.22), "ground2": Color(1.0, 0.75, 0.4), "tint": Color(0.8, 0.76, 0.92),
 		"coverage": 0.55, "regen": 0.011, "waves": [5, 6, 4], "mouse_hp": 2.0, "mouse_speed": 100.0, "king_hp": 18.0, "prop": "orange",
 		"hint": "hint_melt", "candle": 0.4},
-	{"look": {"top": Color(0.1, 0.3, 0.55), "horizon": Color(1.0, 0.92, 0.6), "key": Color(1.0, 0.97, 0.82), "ambient": Color(0.45, 0.7, 1.0), "fog": Color(0.6, 0.75, 0.8), "aurora": Color(0, 0, 0)},
+	{"look": {"top": Color(0.1, 0.3, 0.55), "horizon": Color(1.0, 0.92, 0.6), "key": Color(1.0, 0.95, 0.82), "key_energy": 0.78, "ambient": Color(0.4, 0.62, 1.0), "ambient_energy": 0.28, "fog": Color(0.3, 0.5, 0.68), "aurora": Color(0, 0, 0)},
 		"mode": "rink", "cam": {"offset": Vector3(0, 15.0, 10.0), "fov": 44.0}, "fence": "none",
 		 "ground": Color(0.95, 0.9, 0.45), "ground2": Color(0.85, 0.95, 0.6), "tint": Color(0.74, 0.8, 0.96),
 		"coverage": 0.55, "regen": 0.011, "waves": [5, 7, 5], "mouse_hp": 2.0, "mouse_speed": 100.0, "king_hp": 20.0, "prop": "lemon",

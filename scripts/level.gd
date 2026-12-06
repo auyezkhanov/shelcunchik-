@@ -249,9 +249,8 @@ func _on_crown_picked() -> void:
 
 func _on_snow_changed(value: float, max_value: float) -> void:
 	# easter egg: a full load of snow reminds the Nutcracker of Karaganda winters
-	if value >= max_value and not _hints_shown.has("egg_karaganda"):
-		_hints_shown["egg_karaganda"] = true
-		say(player, Loc.t("egg_karaganda"))
+	if value >= max_value:
+		say_once("egg_karaganda")
 
 
 func _on_player_died() -> void:
@@ -410,6 +409,14 @@ func hint_once(key: String) -> void:
 func log_bot(msg: String) -> void:
 	if autoplay:
 		print("[autoplay L%d %.1fs] %s" % [level_num, elapsed, msg])
+
+
+## The Nutcracker says the line `key` once per level (asides and easter eggs).
+func say_once(key: String) -> void:
+	if _hints_shown.has(key):
+		return
+	_hints_shown[key] = true
+	say(player, Loc.t(key))
 
 
 func say(who: Node2D, text: String) -> void:

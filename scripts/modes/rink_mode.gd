@@ -79,6 +79,8 @@ func on_mouse_defeated(_m: Mouse) -> void:
 	_sunk += 1
 	if _sunk == 1:
 		level.hint_once("hint_rink_sunk")
+	elif _sunk == 2:
+		level.say_once("egg_medeu")
 
 
 ## Sumo: no bite, a bump. The faster one sends the other flying.

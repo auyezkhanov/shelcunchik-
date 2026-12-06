@@ -389,9 +389,16 @@ func _add_props(kind: String, spawns: Array) -> void:
 		if edge >= size.x:
 			mound.rotation.y = PI / 2.0 + _rng.randf_range(-0.25, 0.25)  # along the side edges
 		edge += length_m * _rng.randf_range(0.7, 1.4)
+	# easter eggs on the far side, where every level's camera sees them: a yurt with its
+	# door to the arena and the signpost home to Karaganda beside it
+	var egg_x := size.x * 0.24
+	var yurt := Models.yurt()
+	yurt.position = Vector3(egg_x, valley_height(Vector2(egg_x, -4.2)), -4.2)
+	yurt.rotation.y = 0.15
+	add_child(yurt)
 	var sign_post := Models.karaganda_sign()
-	sign_post.position = Vector3(-2.2, valley_height(Vector2(-2.2, 15.5)), 15.5)
-	sign_post.rotation.y = 0.35
+	sign_post.position = Vector3(egg_x + 1.7, valley_height(Vector2(egg_x + 1.7, -2.3)), -2.3)
+	sign_post.rotation.y = -0.2
 	add_child(sign_post)
 	# little scenes in the snow just behind the fence: snowmen, sleds, presents, a reindeer
 	var vx := _rng.randf_range(1.0, 3.0)

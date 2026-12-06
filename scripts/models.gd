@@ -576,6 +576,35 @@ static func karaganda_sign() -> Node3D:
 	return root
 
 
+## Easter egg: a Kazakh yurt (киіз үй) by the signpost: felt walls, a domed roof under
+## snow, the shanyrak crown ring on top, an ornamented red door and woven bands.
+static func yurt() -> Node3D:
+	var root := Node3D.new()
+	var felt := mat(Color(0.94, 0.89, 0.8), 0.9)
+	var red := mat(Color(0.72, 0.12, 0.12), 0.6)
+	var gold := mat(Color(0.95, 0.72, 0.25), 0.35, 0.4)
+	var wood := mat(Color(0.5, 0.3, 0.16), 0.7)
+	var snow := mat(Color(0.93, 0.96, 1.0), 0.85)
+	add(root, lathe([Vector2(0, 0), Vector2(1.45, 0), Vector2(1.45, 0), Vector2(1.4, 1.05),
+			Vector2(1.4, 1.05), Vector2(0, 1.05)], 28), felt, Vector3.ZERO)
+	add(root, lathe([Vector2(1.52, 1.0), Vector2(1.5, 1.12), Vector2(1.1, 1.55),
+			Vector2(0.55, 1.88), Vector2(0.32, 1.95), Vector2(0, 1.95)], 28), felt, Vector3.ZERO)
+	add(root, lathe([Vector2(1.38, 1.22), Vector2(1.08, 1.62), Vector2(0.56, 1.93),
+			Vector2(0.3, 2.0), Vector2(0, 2.0)], 28), snow, Vector3(0, 0.02, 0))
+	add(root, torus(0.26, 0.36), wood, Vector3(0, 2.02, 0), Vector3(1, 0.6, 1))
+	add(root, sphere(0.2), gold, Vector3(0, 2.05, 0), Vector3(1, 0.45, 1))
+	for band in [[0.78, red], [0.92, gold], [0.28, red]]:
+		add(root, cyl(1.43, 1.44, 0.07, 28), band[1], Vector3(0, band[0], 0))
+	# the door faces the arena: carved red panel with a gold ram's-horn mark (қошқар мүйіз)
+	add(root, rbox(Vector3(0.7, 0.95, 0.12), 0.04), red, Vector3(0, 0.48, 1.42))
+	add(root, rbox(Vector3(0.84, 0.08, 0.14), 0.03), wood, Vector3(0, 0.98, 1.42))
+	for side in [-1, 1]:
+		add(root, rbox(Vector3(0.08, 1.0, 0.14), 0.03), wood, Vector3(side * 0.39, 0.5, 1.42))
+		add(root, torus(0.07, 0.11), gold, Vector3(side * 0.1, 0.62, 1.49), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	add(root, box(Vector3(0.05, 0.3, 0.02)), gold, Vector3(0, 0.46, 1.49))
+	return root
+
+
 static func mouse_hole() -> Node3D:
 	var root := Node3D.new()
 	# a snow mound with a dark burrow entrance facing the arena

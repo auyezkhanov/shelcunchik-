@@ -168,14 +168,14 @@ const CARD := Vector2(128, 184)
 const GAME_ICONS := ["snowball", "mouse", "flake", "rink", "tree", "sled", "king"]
 
 
-## One crown of the seven: the mini-game's icon, its name and the best score; locked
-## ones show a dark silhouette, the next one to play glows.
+## One crown of the seven: the mini-game's icon, its name and the best score. Every level
+## can be played at once (the jury has ten minutes); the ones past the story's progress
+## stay dimmed, the next one to play glows.
 func _level_card(n: int) -> Button:
-	var locked := n > Game.unlocked
+	var ahead := n > Game.unlocked
 	var is_next := n == clampi(Game.unlocked, 1, Game.LEVEL_COUNT)
 	var b := Button.new()
 	b.custom_minimum_size = CARD
-	b.disabled = locked
 	b.tooltip_text = Loc.t("level_%d" % n)
 	var normal := Hud.panel_style(14)
 	if is_next:
@@ -190,11 +190,10 @@ func _level_card(n: int) -> Button:
 	var off := normal.duplicate() as StyleBoxFlat
 	off.bg_color = Color(0.04, 0.05, 0.12, 0.7)
 	off.border_color = Color(0.45, 0.45, 0.6, 0.5)
-	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("normal", off if ahead else normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("focus", hover)
 	b.add_theme_stylebox_override("pressed", hover)
-	b.add_theme_stylebox_override("disabled", off)
 	b.pressed.connect(func():
 		Sfx.play("click", 0.0)
 		start_level(n))
@@ -204,15 +203,15 @@ func _level_card(n: int) -> Button:
 	col.offset_bottom = -8
 	col.add_theme_constant_override("separation", 2)
 	b.add_child(col)
-	var num := _heavy(_text(str(n), 18, GOLD if not locked else Color(0.6, 0.6, 0.75)))
+	var num := _heavy(_text(str(n), 18, GOLD if not ahead else Color(0.6, 0.6, 0.75)))
 	num.add_theme_constant_override("outline_size", 6)
 	col.add_child(num)
 	var pic := _icon(GAME_ICONS[n - 1], 76)
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if locked:
+	if ahead:
 		pic.modulate = Color(0.3, 0.34, 0.56)
 	col.add_child(pic)
-	var title := _text(Loc.t("game_%d" % n), 15, Color(1, 1, 1) if not locked else Color(0.6, 0.62, 0.75))
+	var title := _text(Loc.t("game_%d" % n), 15, Color(1, 1, 1) if not ahead else Color(0.6, 0.62, 0.75))
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.custom_minimum_size = Vector2(CARD.x - 12, 0)
 	title.add_theme_constant_override("outline_size", 4)

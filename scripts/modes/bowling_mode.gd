@@ -86,6 +86,8 @@ func on_mouse_defeated(m: Mouse) -> void:
 	if not _pins.has(m):
 		return
 	_pins.erase(m)
+	if _down == 0:
+		level.say_once("egg_asyk")
 	_down += 1
 	_down_in_frame += 1
 	# dominoes: a falling pin may knock over the ones next to it
