@@ -3,7 +3,7 @@ extends Node3D
 ## Dev-only model studio: `-- --showcase --shot N` puts the characters and props on a
 ## snowy floor under the game's own lighting, for close-up frame captures.
 ##   shot 0: front, eye level   1: the gameplay camera angle   2: the Mouse King
-##   shot 3: from behind        4: props row
+##   shot 3: from behind        4: props row       5: the yurt and the Karaganda sign
 
 var _nut: NutcrackerRig
 var _mice: Array[MouseRig] = []
@@ -66,6 +66,18 @@ func _ready() -> void:
 		4:
 			cam.fov = 40.0
 			cam.look_at_from_position(Vector3(0, 3.5, 6.0), Vector3(0, 1.6, -5.0))
+		5:
+			var yurt := Models.yurt()
+			yurt.position = Vector3(-12.0, 0, 2.0)
+			yurt.rotation.y = 0.25
+			add_child(yurt)
+			var sign_post := Models.karaganda_sign()
+			sign_post.position = Vector3(-9.9, 0, 2.6)
+			sign_post.rotation.y = -0.15
+			add_child(sign_post)
+			_nut.position = Vector3(-7.6, 0, 3.2)
+			cam.fov = 36.0
+			cam.look_at_from_position(Vector3(-9.9, 2.4, 12.0), Vector3(-9.9, 1.3, 2.4))
 		_:
 			cam.fov = 35.0
 			cam.look_at_from_position(Vector3(0.2, 1.7, 6.5), Vector3(0.2, 1.1, 0))
