@@ -404,7 +404,7 @@ func _draw_boss_bar(w: float) -> void:
 	draw_polygon(PackedVector2Array([fill.position, fill.position + Vector2(fill.size.x, 0), fill.end, fill.position + Vector2(0, fill.size.y)]),
 			PackedColorArray([a, b, b, a]))
 	draw_rect(Rect2(fill.position + Vector2(0, 2), Vector2(fill.size.x, 4)), Color(1, 0.7, 0.75, 0.45))
-	_icon("mouse", Vector2(x - 22, y + 11), 40)
+	_icon("king", Vector2(x - 22, y + 11), 46)
 	var f: Font = Game.font_heavy
 	draw_string_outline(f, Vector2(x, y + 50), Loc.t("king"), HORIZONTAL_ALIGNMENT_CENTER, bw, 20, 6, INK)
 	draw_string(f, Vector2(x, y + 50), Loc.t("king"), HORIZONTAL_ALIGNMENT_CENTER, bw, 20, Color(1, 0.85, 0.85))

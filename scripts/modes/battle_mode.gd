@@ -118,8 +118,8 @@ func _tick_boss(delta: float) -> void:
 		return
 	if not _enraged and k.hp <= k.max_hp * 0.5:
 		_enraged = true
-		k.speed *= 1.35
-		k.dash_every *= 0.7
+		k.speed *= 1.18
+		k.dash_every *= 0.85
 		level.hud.show_banner(Loc.t("king_rage"))
 		level.shake(8.0)
 		Sfx.play("roar", 0.0)

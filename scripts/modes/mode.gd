@@ -41,7 +41,7 @@ func on_mouse_touch(m: Mouse) -> void:
 	level.player.hurt(m.position)
 	if m.is_king and m.state == Mouse.State.CHASE:
 		# the King recoils from his own blow instead of standing on the Nutcracker
-		m.vel = (m.position - level.player.position).normalized() * 220.0
+		m.vel = (m.position - level.player.position).normalized() * 340.0
 		m._dash_timer = maxf(m._dash_timer, 1.4)
 
 

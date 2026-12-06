@@ -384,7 +384,38 @@ func _add_props(kind: String, spawns: Array) -> void:
 		for i in 22:
 			var px: float = _rng.randf_range(-14, -1.2) if side < 0 else _rng.randf_range(size.x + 1.2, size.x + 14)
 			_place(_scenery(kind), Vector3(px, 0, _rng.randf_range(0, size.y + 6)))
+	_instance_scenery()
 	Models.bake(_static_root)
+
+
+## Scenery that repeats (themed props, firs) is drawn as one MultiMesh per mesh: merging
+## hundreds of copies vertex by vertex was most of a level's loading pause.
+func _instance_scenery() -> void:
+	var groups := {}  # Mesh -> [Material, Array of Transform3D]
+	for c in _static_root.get_children():
+		if not c.has_meta("instanced"):
+			continue
+		for part in c.get_children():
+			var mi := part as MeshInstance3D
+			if mi == null:
+				continue
+			if not groups.has(mi.mesh):
+				groups[mi.mesh] = [mi.material_override, []]
+			groups[mi.mesh][1].append((c as Node3D).transform * mi.transform)
+		_static_root.remove_child(c)
+		c.free()
+	for mesh in groups:
+		var copies: Array = groups[mesh][1]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = copies.size()
+		for i in copies.size():
+			mm.set_instance_transform(i, copies[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = groups[mesh][0]
+		add_child(mmi)
 
 
 func _scenery(kind: String) -> Node3D:

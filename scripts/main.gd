@@ -161,7 +161,12 @@ func _level_card(n: int) -> Button:
 	col.add_child(title)
 	var best_score := Game.best_for(n)
 	if best_score > 0:
-		col.add_child(_text("★ %d" % best_score, 14, GOLD))
+		var best := HBoxContainer.new()
+		best.alignment = BoxContainer.ALIGNMENT_CENTER
+		best.add_theme_constant_override("separation", 3)
+		best.add_child(_icon("crown", 16))
+		best.add_child(_text(str(best_score), 14, GOLD))
+		col.add_child(best)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c in col.get_children():
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -194,7 +199,22 @@ func _wait_icon(r: TextureRect, icon: String) -> void:
 
 # ---------- level ----------
 
+var _starting := false
+
+
+## Building a level and compiling its shaders takes a moment in the browser, so draw a dark
+## curtain first: the pause then reads as a scene change, not as a freeze.
 func start_level(n: int) -> void:
+	if _starting:
+		return
+	_starting = true
+	var curtain := _curtain(n)
+	add_child(curtain)
+	# two process frames = the curtain has been drawn once (frame_post_draw never fires headless)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_starting = false
+	curtain.queue_free()
 	_clear()
 	Game.current_level = n
 	_level = Level.new()
@@ -204,6 +224,27 @@ func start_level(n: int) -> void:
 	_level.pause_requested.connect(_toggle_pause)
 	_screen = _level
 	add_child(_level)
+
+
+## Same colour as the level's own fade-in, so one runs into the other.
+func _curtain(n: int) -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	var dark := ColorRect.new()
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.color = Color(0.02, 0.02, 0.06)
+	layer.add_child(dark)
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_CENTER)
+	col.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	col.grow_vertical = Control.GROW_DIRECTION_BOTH
+	col.add_theme_constant_override("separation", 10)
+	var pic := _icon(GAME_ICONS[n - 1], 110)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(pic)
+	col.add_child(_heavy(_text(Loc.t("game_%d" % n), 38, GOLD)))
+	layer.add_child(col)
+	return layer
 
 
 func _on_level_finished(win: bool, stats: Dictionary) -> void:

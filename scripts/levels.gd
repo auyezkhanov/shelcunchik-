@@ -25,14 +25,14 @@ const DATA := [
 		"mode": "fortress", "ground": Color(0.62, 0.38, 0.2), "ground2": Color(0.75, 0.5, 0.3), "tint": Color(0.76, 0.75, 0.92),
 		"coverage": 0.52, "regen": 0.01, "waves": [6, 7, 6], "mouse_hp": 2.0, "mouse_speed": 105.0, "king_hp": 22.0, "prop": "ginger",
 		"hint": "hint_wall", "candle": 0.35},
-	{"look": {"top": Color(0.12, 0.04, 0.3), "horizon": Color(0.8, 0.4, 0.85), "key": Color(1.0, 0.88, 0.96), "ambient": Color(0.62, 0.45, 0.95), "fog": Color(0.5, 0.3, 0.62), "aurora": Color(0.9, 0.3, 0.9)},
+	{"look": {"top": Color(0.12, 0.04, 0.3), "horizon": Color(0.8, 0.4, 0.85), "key": Color(1.0, 0.88, 0.96), "key_energy": 0.82, "ambient": Color(0.62, 0.45, 0.95), "ambient_energy": 0.31, "fog": Color(0.5, 0.3, 0.62), "aurora": Color(0.9, 0.3, 0.9)},
 		"mode": "sled", "ground": Color(0.68, 0.42, 0.75), "ground2": Color(0.85, 0.6, 0.9), "tint": Color(0.75, 0.72, 0.94),
 		"coverage": 0.5, "regen": 0.01, "waves": [7, 8, 8], "mouse_hp": 3.0, "mouse_speed": 110.0, "king_hp": 25.0, "prop": "candy",
 		"hint": "hint_combo", "candle": 0.4},
 	{"look": {"top": Color(0.03, 0.0, 0.07), "horizon": Color(0.45, 0.1, 0.18), "key": Color(0.82, 0.86, 1.0), "key_energy": 0.85, "ambient": Color(0.55, 0.3, 0.6), "ambient_energy": 0.4, "fog": Color(0.25, 0.08, 0.16), "aurora": Color(1.0, 0.15, 0.2)},
 		"mode": "battle", "ground": Color(0.5, 0.2, 0.28), "ground2": Color(0.62, 0.3, 0.36), "tint": Color(0.7, 0.7, 0.92),
-		"coverage": 0.5, "regen": 0.01, "waves": [], "mouse_hp": 2.0, "mouse_speed": 110.0, "king_hp": 45.0, "prop": "castle",
-		"hint": "hint_final", "candle": 0.45, "summon": 8.0},
+		"coverage": 0.5, "regen": 0.01, "waves": [], "mouse_hp": 2.0, "mouse_speed": 110.0, "king_hp": 32.0, "prop": "castle",
+		"hint": "hint_final", "candle": 0.45, "summon": 10.0},
 ]
 
 

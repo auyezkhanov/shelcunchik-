@@ -573,21 +573,54 @@ static func mouse_hole() -> Node3D:
 
 # ---------- level props ----------
 
+## How many different shapes of each procedural prop a level can show.
+const PROP_VARIANTS := 4
+static var _prop_parts := {}  # "kind|variant" -> Array of [ArrayMesh, Material]
+
+
+## A piece of themed scenery. The procedural ones are costly to build (dozens of turned and
+## rounded meshes), so each is built once per variant and merged to one mesh per material.
 static func prop(kind: String, rng: RandomNumberGenerator) -> Node3D:
+	if not ["lollipop", "orange", "lemon", "ginger", "candy", "castle"].has(kind):
+		return Kit.tree(rng)
+	var key := "%s|%d" % [kind, rng.randi() % PROP_VARIANTS]
+	if not _prop_parts.has(key):
+		var variant_rng := RandomNumberGenerator.new()
+		variant_rng.seed = hash(key)
+		_prop_parts[key] = _merged_parts(_build_prop(kind, variant_rng))
+	var root := Node3D.new()
+	for part in _prop_parts[key]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = part[0]
+		mi.material_override = part[1]
+		root.add_child(mi)
+	root.set_meta("instanced", true)  # copies share meshes: Stage draws them as MultiMeshes
+	return root
+
+
+static func _build_prop(kind: String, rng: RandomNumberGenerator) -> Node3D:
 	match kind:
 		"lollipop":
 			return _lollipop(rng)
-		"fir":
-			return Kit.tree(rng)
 		"orange", "lemon":
 			return _fruit_tree(kind == "orange", rng)
 		"ginger":
 			return _ginger_house(rng)
 		"candy":
 			return _candy(rng)
-		"castle":
-			return _tower(rng)
-	return Kit.tree(rng)
+	return _tower(rng)
+
+
+## One mesh per material out of everything under `src` (its own transform baked in);
+## `src` is freed.
+static func _merged_parts(src: Node3D) -> Array:
+	var tools := {}
+	_collect(src, src.transform, tools)
+	src.free()
+	var parts := []
+	for m in tools:
+		parts.append([(tools[m] as SurfaceTool).commit(), m])
+	return parts
 
 
 const SNOW_CAP := Color(0.96, 0.98, 1.0)

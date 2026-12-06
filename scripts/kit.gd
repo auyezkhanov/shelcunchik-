@@ -76,6 +76,7 @@ static func tree(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var model := "tree-decorated-snow" if rng.randf() < 0.12 else pick(TREES, rng)
 	root.add_child(piece(model, rng.randf_range(0.85, 1.35)))
+	root.set_meta("instanced", true)
 	return root
 
 
