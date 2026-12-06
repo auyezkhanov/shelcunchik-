@@ -54,7 +54,7 @@ void fragment() {
 	ALBEDO = vec3(0.84, 0.88, 0.96) * (0.9 + 0.1 * f);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.5;
-	EMISSION = vec3(0.9, 0.95, 1.0) * glints(p, VIEW, 10.0) * 1.4;
+	EMISSION = vec3(0.9, 0.95, 1.0) * glints(p, VIEW, 10.0) * 0.7;
 }
 
 void light() {

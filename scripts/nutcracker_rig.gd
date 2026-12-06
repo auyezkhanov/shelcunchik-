@@ -156,6 +156,8 @@ func _build_hat(hat: Node3D, red: Material, black: Material, gold: Material) -> 
 ## Finale: the spell breaks, the shako becomes a golden crown and a royal cape appears.
 func become_prince() -> void:
 	_hat.visible = false
+	_jaw.visible = false
+	_build_human_head(_body)
 	var crown := Models.crown(0.95)
 	crown.position = Vector3(0, 1.98, 0)
 	_body.add_child(crown)
@@ -166,6 +168,30 @@ func become_prince() -> void:
 	halo.light_energy = 2.0
 	halo.omni_range = 4.0
 	add_child(halo)
+
+
+## The young Drosselmeier under the wooden mask: a boy's face and brown hair that cover
+## the Nutcracker's block head and white beard, and a lace jabot at the throat.
+func _build_human_head(b: Node3D) -> void:
+	var head := Node3D.new()
+	b.add_child(head)
+	var skin := Models.char_mat(Color(0.99, 0.84, 0.72), 0.55)
+	var hair := Models.char_mat(Color(0.42, 0.25, 0.12), 0.6)
+	var dark := Models.char_mat(Color(0.08, 0.06, 0.1), 0.2)
+	Models.add(head, Models.rbox(Vector3(0.6, 0.58, 0.58), 0.22), skin, Vector3(0, 1.8, 0.02))
+	Models.add(head, Models.rbox(Vector3(0.68, 0.36, 0.6), 0.16), hair, Vector3(0, 2.0, -0.05))
+	Models.add(head, Models.rbox(Vector3(0.68, 0.7, 0.34), 0.15), hair, Vector3(0, 1.74, -0.2))
+	Models.add(head, Models.sphere(0.14), hair, Vector3(0.14, 2.06, 0.24), Vector3(1.6, 0.6, 0.8), Vector3(0, 0, -0.25))
+	for sx in [-1, 1]:
+		Models.add(head, Models.sphere(0.05), dark, Vector3(sx * 0.125, 1.83, 0.3), Vector3(1, 1.25, 0.5))
+		Models.add(head, Models.sphere(0.016), Models.mat(Color(1, 1, 1), 0.2, 0.0, 1.5), Vector3(sx * 0.125 + 0.02, 1.855, 0.325))
+		Models.add(head, Models.sphere(0.06), Models.char_mat(Color(1.0, 0.55, 0.55), 0.6), Vector3(sx * 0.2, 1.71, 0.27), Vector3(1, 0.7, 0.3))
+		Models.add(head, Models.rbox(Vector3(0.13, 0.03, 0.03), 0.012, 2), hair, Vector3(sx * 0.125, 1.93, 0.3), Vector3.ONE, Vector3(0, 0, sx * 0.12))
+	Models.add(head, Models.sphere(0.04), Models.char_mat(Color(0.98, 0.76, 0.66), 0.5), Vector3(0, 1.76, 0.32))
+	Models.add(head, Models.torus(0.05, 0.075), Models.char_mat(Color(0.75, 0.2, 0.25), 0.4), Vector3(0, 1.665, 0.285), Vector3(1.3, 1, 0.5), Vector3(PI / 2 - 0.5, 0, 0))
+	for i in 3:
+		Models.add(head, Models.sphere(0.12 - i * 0.02), Models.char_mat(Color(1, 1, 1), 0.5), Vector3(0, 1.47 - i * 0.1, 0.24 + i * 0.02), Vector3(1.4, 0.6, 0.5))
+	Models.bake_toy(head)
 
 
 func _pivot(parent: Node3D, pos: Vector3) -> Node3D:

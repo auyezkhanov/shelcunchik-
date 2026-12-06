@@ -12,6 +12,9 @@ const FLOOR_SIZE := Vector2(22, 16)
 var crowns := 7
 ## Finale mode: the prince and Marie, no Mouse King, fireworks overhead.
 var finale := false
+## Finale, first beats: still the wooden Nutcracker, the seven crowns laid before Marie.
+## transform() then breaks the spell.
+var spell_broken := true
 var _nut: NutcrackerRig
 var _king: MouseRig
 var _cam: Camera3D
@@ -69,7 +72,15 @@ func _ready() -> void:
 	if finale:
 		_nut.position = Vector3(-1.3, 0, 1.2)
 		_nut.rotation.y = 0.5
-		_nut.become_prince()
+		if spell_broken:
+			_nut.become_prince()
+		else:
+			for i in 7:
+				var crown := Models.crown(0.75)
+				var arc := (i - 3) * 0.42
+				crown.position = Vector3(sin(arc) * 1.5, 0.05, 2.3 - cos(arc) * 0.5)
+				crown.rotation.y = arc
+				add_child(crown)
 		var marie := Models.marie()
 		marie.position = Vector3(1.3, 0, 1.2)
 		marie.rotation.y = -0.6
@@ -96,6 +107,18 @@ func _ready() -> void:
 	add_child(Quality.new())
 
 
+## The curse of Mouserinks falls away in a swirl of snow and gold.
+func transform() -> void:
+	if spell_broken:
+		return
+	spell_broken = true
+	for i in 5:
+		var at := _nut.position + Vector3(0, 0.4 + i * 0.45, 0)
+		Fx.burst_at(self, at, Color(1, 1, 1) if i % 2 == 0 else Color(1.0, 0.85, 0.4), 36, 220.0, 2.0)
+	_nut.become_prince()
+	Sfx.play("win", 0.0)
+
+
 func _ground(x: float, z: float) -> float:
 	return Stage.valley_height(Vector2(x, z), FLOOR_ORIGIN, FLOOR_SIZE, 0.0)
 
@@ -107,7 +130,9 @@ func _process(delta: float) -> void:
 		_next_throw = _rng.randf_range(2.5, 4.5)
 		_throw = 1.0
 	_throw = maxf(0.0, _throw - delta * 3.0)
-	if finale:
+	if finale and not spell_broken:
+		_throw = 0.0
+	elif finale:
 		_throw = 0.0
 		if _next_throw > 2.0:
 			_next_throw = _rng.randf_range(0.4, 1.0)

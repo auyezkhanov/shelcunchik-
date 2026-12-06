@@ -478,20 +478,35 @@ static func crown(k: float = 1.0) -> Node3D:
 ## Marie, a little girl in a festive dress (finale only).
 static func marie() -> Node3D:
 	var root := Node3D.new()
-	var dress := char_mat(Color(0.95, 0.55, 0.68), 0.5)
-	var skin := char_mat(Color(0.99, 0.85, 0.72), 0.6)
-	var hair := char_mat(Color(0.55, 0.32, 0.16), 0.7)
-	add(root, cyl(0.16, 0.5, 0.9, 20), dress, Vector3(0, 0.55, 0))
-	add(root, torus(0.42, 0.52), char_mat(Color(1, 1, 1), 0.6), Vector3(0, 0.12, 0), Vector3(1, 0.5, 1))
-	add(root, cyl(0.15, 0.17, 0.35, 14), dress, Vector3(0, 1.15, 0))
+	var dress := char_mat(Color(0.96, 0.5, 0.66), 0.45)
+	var lace := char_mat(Color(1, 1, 1), 0.5)
+	var skin := char_mat(Color(0.99, 0.85, 0.74), 0.55)
+	var hair := char_mat(Color(0.5, 0.28, 0.13), 0.6)
+	var dark := char_mat(Color(0.08, 0.06, 0.1), 0.2)
+	var ribbon := char_mat(Color(0.9, 0.15, 0.3), 0.3)
+	# a bell skirt with a lace hem, a fitted bodice, a sash and puffed sleeves
+	add(root, lathe([Vector2(0, 0.08), Vector2(0.56, 0.08), Vector2(0.58, 0.14), Vector2(0.5, 0.4), Vector2(0.3, 0.8), Vector2(0.19, 0.98), Vector2(0.2, 1.25), Vector2(0.13, 1.33), Vector2(0, 1.33)], 24), dress, Vector3.ZERO)
+	add(root, torus(0.5, 0.6), lace, Vector3(0, 0.1, 0), Vector3(1, 0.6, 1))
+	add(root, torus(0.15, 0.22), ribbon, Vector3(0, 0.98, 0), Vector3(1, 1.2, 1))
+	add(root, sphere(0.09), ribbon, Vector3(0, 0.98, -0.2), Vector3(1.8, 1, 0.6))
+	add(root, torus(0.08, 0.15), lace, Vector3(0, 1.32, 0), Vector3(1, 0.7, 1))
 	for sx in [-1, 1]:
-		add(root, cyl(0.05, 0.06, 0.45, 8), skin, Vector3(sx * 0.21, 1.05, 0.05), Vector3.ONE, Vector3(0.2, 0, sx * 0.25))
-	add(root, sphere(0.24), skin, Vector3(0, 1.52, 0))
-	add(root, sphere(0.26), hair, Vector3(0, 1.58, -0.06), Vector3(1, 0.95, 0.95))
+		add(root, sphere(0.11), dress, Vector3(sx * 0.24, 1.22, 0))
+		add(root, capsule(0.045, 0.42), skin, Vector3(sx * 0.3, 1.0, 0.06), Vector3.ONE, Vector3(0.25, 0, sx * 0.22))
+		add(root, sphere(0.055), skin, Vector3(sx * 0.345, 0.8, 0.12))
+		add(root, sphere(0.07), char_mat(Color(0.25, 0.12, 0.1), 0.3), Vector3(sx * 0.13, 0.05, 0.42), Vector3(1, 0.6, 1.5))
+	# head: big eyes with a sparkle, blush, a smile, hair in two tied bunches
+	add(root, sphere(0.27), skin, Vector3(0, 1.6, 0.02), Vector3(1, 0.96, 0.95))
+	add(root, sphere(0.29), hair, Vector3(0, 1.67, -0.07), Vector3(1.02, 0.95, 0.95))
+	add(root, sphere(0.2), hair, Vector3(0, 1.8, 0.1), Vector3(1.25, 0.5, 0.8))
 	for sx in [-1, 1]:
-		add(root, sphere(0.1), hair, Vector3(sx * 0.24, 1.4, -0.06), Vector3(0.8, 1.6, 0.8))
-		add(root, sphere(0.035), char_mat(Color(0.1, 0.08, 0.12), 0.2), Vector3(sx * 0.08, 1.55, 0.22))
-	add(root, sphere(0.06), char_mat(Color(0.9, 0.15, 0.3), 0.3), Vector3(0.18, 1.78, -0.02), Vector3(1.6, 0.8, 0.8))
+		add(root, sphere(0.13), hair, Vector3(sx * 0.33, 1.46, -0.06), Vector3(0.8, 1.5, 0.8))
+		add(root, sphere(0.05), ribbon, Vector3(sx * 0.3, 1.63, -0.04))
+		add(root, sphere(0.048), dark, Vector3(sx * 0.1, 1.61, 0.25), Vector3(1, 1.25, 0.5))
+		add(root, sphere(0.016), mat(Color(1, 1, 1), 0.2, 0.0, 1.5), Vector3(sx * 0.1 + 0.018, 1.632, 0.275))
+		add(root, sphere(0.055), char_mat(Color(1.0, 0.55, 0.58), 0.6), Vector3(sx * 0.17, 1.52, 0.22), Vector3(1, 0.7, 0.3))
+	add(root, torus(0.035, 0.055), ribbon, Vector3(0, 1.49, 0.25), Vector3(1.3, 1, 0.5), Vector3(PI / 2 - 0.5, 0, 0))
+	bake_toy(root, "marie")
 	return root
 
 

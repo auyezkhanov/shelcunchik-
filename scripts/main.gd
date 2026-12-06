@@ -16,6 +16,18 @@ func _ready() -> void:
 	if args.has("--showcase"):  # dev: model studio for close-up captures
 		add_child(Showcase.new())
 		return
+	# dev: `-- --chapter N` and `-- --finale BEAT` open the story screens directly
+	var dev_at := args.find("--chapter")
+	if dev_at >= 0 and dev_at + 1 < args.size():
+		show_chapter(int(args[dev_at + 1]))
+		return
+	dev_at = args.find("--finale")
+	if dev_at >= 0 and dev_at + 1 < args.size():
+		var dev_stats := {"level": Game.LEVEL_COUNT, "score": 777, "time": 60.0, "kills": 7}
+		show_finale(dev_stats)
+		for beat in range(1, int(args[dev_at + 1]) + 1):
+			show_finale(dev_stats, beat)
+		return
 	var idx := args.find("--level")
 	if idx >= 0 and idx + 1 < args.size():
 		start_level(int(args[idx + 1]))
@@ -66,7 +78,7 @@ func show_menu() -> void:
 	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play.pressed.connect(func():
 		if Game.seen_intro:
-			start_level(clampi(Game.unlocked, 1, Game.LEVEL_COUNT))
+			show_chapter(clampi(Game.unlocked, 1, Game.LEVEL_COUNT))
 		else:
 			show_story())
 	top.add_child(play)
@@ -250,8 +262,12 @@ func _curtain(n: int) -> CanvasLayer:
 func _on_level_finished(win: bool, stats: Dictionary) -> void:
 	if win:
 		stats["record"] = Game.complete_level(stats["level"], stats["score"])
-	show_result(win, stats)
-	if OS.get_cmdline_user_args().has("--autoplay"):
+	var bot_run := OS.get_cmdline_user_args().has("--autoplay")
+	if win and stats["level"] >= Game.LEVEL_COUNT and not bot_run:
+		show_finale(stats)
+	else:
+		show_result(win, stats)
+	if bot_run:
 		# bot test run: go on to the next level; quit when done (exit 1 if the bot lost)
 		if win and stats["level"] < Game.LEVEL_COUNT:
 			get_tree().create_timer(1.0).timeout.connect(func(): start_level(stats["level"] + 1))
@@ -288,10 +304,9 @@ func show_result(win: bool, stats: Dictionary) -> void:
 	box.add_child(_heavy(_text(Loc.t("victory") if win else Loc.t("defeat"), 56, GOLD if win else Color(1, 0.6, 0.6))))
 	box.add_child(_text("%s  ·  %s" % [Loc.t("level_%d" % n), Loc.t("game_%d" % n)], 24, Color(1, 1, 1)))
 	if all_done:
-		for key in ["final", "finale_marie", "finale_thanks"]:
-			var fin := _text(Loc.t(key), 24, GOLD if key == "finale_thanks" else Color(1, 1, 1))
-			fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			box.add_child(fin)
+		var fin := _text(Loc.t("finale_thanks"), 24, GOLD)
+		fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(fin)
 	box.add_child(_spacer(10))
 	box.add_child(_heavy(_text("%s: %d" % [Loc.t("score"), stats["score"]], 34, Color(1, 1, 1))))
 	if stats.get("record", false):
@@ -320,7 +335,7 @@ func show_result(win: bool, stats: Dictionary) -> void:
 	box.add_child(_spacer(16))
 	if win and n < Game.LEVEL_COUNT:
 		var nb := _button(Loc.t("next"), 28)
-		nb.pressed.connect(func(): start_level(n + 1))
+		nb.pressed.connect(func(): show_chapter(n + 1))
 		box.add_child(nb)
 		nb.grab_focus()
 	var rb := _button(Loc.t("retry"), 22, not win)
@@ -336,6 +351,136 @@ func show_result(win: bool, stats: Dictionary) -> void:
 
 
 # ---------- story ----------
+
+var _diorama: Diorama
+var _finale_wooden := false
+const FINALE_BEATS := ["finale_1", "finale_2", "finale_3", "finale_4"]
+## The beat on which the spell breaks and the Nutcracker becomes the young Drosselmeier.
+const FINALE_TRANSFORM_BEAT := 2
+
+
+## A page of the storybook before a level: the road through the Doll Kingdom with the
+## crowns already won, and what the tale says about the place ahead.
+func show_chapter(n: int) -> void:
+	_clear()
+	var root := _backdrop(false, true)
+	_screen = root
+	var top := VBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	top.offset_top = 26
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	top.add_child(_heavy(_text(Loc.t("chapter_of") % [n, Game.LEVEL_COUNT], 26, GOLD)))
+	top.add_child(_heavy(_text(Loc.t("level_%d" % n), 64, Color(1, 1, 1))))
+	root.add_child(top)
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.offset_bottom = -22
+	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.add_theme_constant_override("separation", 14)
+	root.add_child(bottom)
+	bottom.add_child(_route(n))
+	bottom.add_child(_story_panel(Loc.t("chapter_%d" % n), 860))
+	var go := _button(Loc.t("chapter_go"), 28)
+	go.custom_minimum_size = Vector2(300, 60)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.pressed.connect(func(): start_level(n))
+	bottom.add_child(go)
+	go.grab_focus()
+	root.modulate.a = 0.0
+	root.create_tween().tween_property(root, "modulate:a", 1.0, 0.45)
+
+
+## Seven stops in a row: crowns on the ones behind, the next one lit, the rest in the dark.
+func _route(current: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 0)
+	for i in range(1, Game.LEVEL_COUNT + 1):
+		if i > 1:
+			var link := ColorRect.new()
+			link.custom_minimum_size = Vector2(38, 5)
+			link.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			link.color = GOLD if i <= current else Color(0.45, 0.48, 0.7, 0.5)
+			row.add_child(link)
+		var stop := PanelContainer.new()
+		var style := Hud.panel_style(36)
+		style.set_content_margin_all(8)
+		if i == current:
+			style.border_color = GOLD
+			style.set_border_width_all(3)
+			style.shadow_color = Color(1.0, 0.7, 0.25, 0.4)
+			style.shadow_size = 12
+		stop.add_theme_stylebox_override("panel", style)
+		var pic := _icon("crown" if i < current else GAME_ICONS[i - 1], 56)
+		if i > current:
+			pic.modulate = Color(0.3, 0.34, 0.56)
+		stop.add_child(pic)
+		row.add_child(stop)
+		if i == current:
+			stop.pivot_offset = Vector2(36, 36)
+			var tw := stop.create_tween().set_loops()
+			tw.tween_property(stop, "scale", Vector2.ONE * 1.12, 0.6).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(stop, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE)
+	return row
+
+
+func _story_panel(text: String, width: int) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := Hud.panel_style(18)
+	style.set_content_margin_all(18)
+	style.bg_color = Color(0.05, 0.07, 0.18, 0.86)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var label := _text(text, 24, Color(1, 1, 1))
+	label.name = "Text"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(width, 0)
+	panel.add_child(label)
+	return panel
+
+
+## The ending as the book tells it: seven crowns at Marie's feet, her promise, the spell
+## broken, the Doll Kingdom. One beat per press, then the final score.
+func show_finale(stats: Dictionary, beat: int = 0) -> void:
+	if beat == 0:
+		_clear()
+		_finale_wooden = true
+		var root := _backdrop(true, true)
+		_finale_wooden = false
+		_screen = root
+		var bottom := VBoxContainer.new()
+		bottom.name = "Bottom"
+		bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		bottom.offset_bottom = -26
+		bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		bottom.add_theme_constant_override("separation", 14)
+		root.add_child(bottom)
+		var panel := _story_panel("", 900)
+		panel.name = "Panel"
+		bottom.add_child(panel)
+		var next := _button(Loc.t("story_next"), 26)
+		next.name = "Next"
+		next.custom_minimum_size = Vector2(260, 56)
+		next.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		bottom.add_child(next)
+		next.grab_focus()
+		var state := {"beat": 0}
+		next.pressed.connect(func():
+			state["beat"] += 1
+			if state["beat"] >= FINALE_BEATS.size():
+				show_result(true, stats)
+			else:
+				show_finale(stats, state["beat"]))
+		Sfx.play("win", 0.0)
+	var label: Label = _screen.get_node("Bottom/Panel/Text")
+	label.text = Loc.t(FINALE_BEATS[beat])
+	label.modulate.a = 0.0
+	label.create_tween().tween_property(label, "modulate:a", 1.0, 0.5)
+	if beat == FINALE_TRANSFORM_BEAT and is_instance_valid(_diorama):
+		_diorama.transform()
+
 
 const STORY_CARDS := ["story_1", "story_2", "story_3"]
 
@@ -374,7 +519,7 @@ func show_story(card: int = 0) -> void:
 func _finish_story() -> void:
 	Game.seen_intro = true
 	Game.save()
-	start_level(1)
+	show_chapter(1)
 
 
 func _toggle_pause() -> void:
@@ -430,7 +575,9 @@ func _backdrop(finale: bool = false, menu: bool = false) -> Control:
 	var diorama := Diorama.new()
 	diorama.crowns = Game.LEVEL_COUNT + 1 - Game.unlocked
 	diorama.finale = finale
+	diorama.spell_broken = not _finale_wooden
 	add_child(diorama)
+	_diorama = diorama
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()

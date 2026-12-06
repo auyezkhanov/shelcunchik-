@@ -167,6 +167,52 @@ const S := {
 	"king_coming": {"ru": "Земля дрожит... идёт Мышиный король!", "kk": "Жер сілкінеді... Тышқан патша келе жатыр!", "en": "The ground trembles... the Mouse King is coming!"},
 	"story_next": {"ru": "Далее", "kk": "Әрі қарай", "en": "Next"},
 	"story_skip": {"ru": "Пропустить", "kk": "Өткізу", "en": "Skip"},
+	"chapter_of": {"ru": "Глава %d из %d", "kk": "%d-тарау, барлығы %d", "en": "Chapter %d of %d"},
+	"chapter_go": {"ru": "В путь!", "kk": "Жолға!", "en": "Onward!"},
+	"chapter_1": {
+		"ru": "Через рукав старой лисьей шубы Щелкунчик ведёт Мари в Кукольное царство. Но на Леденцовом лугу уже хозяйничают мыши — а семиглавый король носит семь корон.",
+		"kk": "Ескі түлкі тонның жеңі арқылы Щелкунчик Мариді Қуыршақ патшалығына бастайды. Бірақ Кәмпит шалғынын тышқандар басып алған — жеті басты патшаның жеті тәжі бар.",
+		"en": "Through the sleeve of the old fox-fur coat the Nutcracker leads Marie into the Doll Kingdom. But mice already rule Candy Meadow, and their seven-headed king wears seven crowns."},
+	"chapter_2": {
+		"ru": "В Рождественском лесу мыши выстроились в ряды, как оловянные солдатики Фрица. Скатай ком побольше — и сбей весь строй разом!",
+		"kk": "Рождество орманында тышқандар Фрицтің қалайы сарбаздарындай сап түзеді. Үлкен қар домалат та, бүкіл сапты бірден құлат!",
+		"en": "In Christmas Forest the mice stand in ranks like Fritz's tin soldiers. Roll a big snowball and bowl the whole line over!"},
+	"chapter_3": {
+		"ru": "Мыши несут свечи: растает снег — растает и всё Кукольное царство. Апельсиновый ручей уже разлился, а корона ждёт на том берегу. Здесь всё решает снег.",
+		"kk": "Тышқандар шам көтеріп жүр: қар ерісе, бүкіл Қуыршақ патшалығы да ериді. Апельсин бұлағы тасып кетті, ал тәж арғы жағада. Мұнда бәрін қар шешеді.",
+		"en": "The mice carry candles: if the snow melts, the whole Doll Kingdom melts with it. Orange Brook has already flooded, and a crown waits on the far bank. Here, snow decides everything."},
+	"chapter_4": {
+		"ru": "Помнишь, как Мари бросила в короля туфельку и спасла тебя? Теперь твой черёд. Лимонадная река встала льдом — столкни мышей в полыньи!",
+		"kk": "Мари патшаға туфлиін лақтырып, сені құтқарғаны есіңде ме? Енді кезек сенікі. Лимонад өзені мұз болып қатты — тышқандарды ойыққа итер!",
+		"en": "Remember how Marie threw her slipper at the King and saved you? Now it is your turn. Lemonade River has frozen over: push the mice into the ice holes!"},
+	"chapter_5": {
+		"ru": "Ночь за ночью король требовал у Мари её сахарных куколок и марципан. В Пряничный город он пришёл за ёлкой с подарками. Не отдавай ни крошки!",
+		"kk": "Патша түн сайын Мариден қант қуыршақтары мен марципанын талап етті. Пряник қаласына ол сыйлықтары бар шырша үшін келді. Бір түйір де берме!",
+		"en": "Night after night the King demanded Marie's sugar dolls and marzipan. Now he has come to Gingerbread Town for the tree and its presents. Do not give up a crumb!"},
+	"chapter_6": {
+		"ru": "До Конфетенбурга — с горы на санках! Мыши висят на хвосте, а шестая корона катится впереди. Собирай снежинки и не сбавляй ход.",
+		"kk": "Конфетенбургке дейін — таудан шанамен! Тышқандар өкшелеп келеді, алтыншы тәж алда домалап барады. Қар ұшқындарын жина, жылдамдықты бәсеңдетпе.",
+		"en": "To Confectionburg, downhill by sled! The mice are on your tail and the sixth crown rolls ahead. Gather snowflakes and do not slow down."},
+	"chapter_7": {
+		"ru": "Марципановый замок. Последняя голова, последняя корона. Сбей её — и колдовство Мышильды, превратившее юношу в Щелкунчика, потеряет силу.",
+		"kk": "Марципан сарайы. Соңғы бас, соңғы тәж. Оны қағып түсір — сонда жас жігітті Щелкунчикке айналдырған Мышильданың сиқыры күшін жояды.",
+		"en": "Marzipan Castle. The last head, the last crown. Knock it off, and the spell of Mouserinks that turned a young man into a Nutcracker will lose its power."},
+	"finale_1": {
+		"ru": "Мышиный король повержен. Щелкунчик сложил к ногам Мари семь его золотых корон.",
+		"kk": "Тышқан патша жеңілді. Щелкунчик оның жеті алтын тәжін Маридің аяғына қойды.",
+		"en": "The Mouse King is beaten. The Nutcracker laid his seven golden crowns at Marie's feet."},
+	"finale_2": {
+		"ru": "Мари: «Я не поступила бы, как принцесса Пирлипат. Я люблю тебя таким, какой ты есть, милый Щелкунчик!»",
+		"kk": "Мари: «Мен Пирлипат ханшайымдай істемес едім. Мен сені қандай болсаң, сондай күйіңде жақсы көремін, сүйікті Щелкунчик!»",
+		"en": "Marie: \"I would not do as Princess Pirlipat did. I love you just as you are, dear Nutcracker!\""},
+	"finale_3": {
+		"ru": "И чары Мышильды осыпались, как снег с еловой ветки. Перед Мари стоял юный Дроссельмейер — племянник старого часовщика.",
+		"kk": "Сол сәтте Мышильданың сиқыры шырша бұтағындағы қардай төгіліп түсті. Маридің алдында жас Дроссельмейер — кәрі сағатшының жиені тұрды.",
+		"en": "And the spell of Mouserinks fell away like snow from a fir branch. Before Marie stood young Drosselmeier, the old clockmaker's nephew."},
+	"finale_4": {
+		"ru": "«Будьте королевой Кукольного царства — там, где сверкают леденцовые луга и марципановые замки!» А утром под ёлкой нашлись семь крошечных корон…",
+		"kk": "«Кәмпит шалғындары мен марципан сарайлары жарқыраған Қуыршақ патшалығының ханшайымы болыңыз!» Ал таңертең шырша түбінен жеті кішкентай тәж табылды…",
+		"en": "\"Be queen of the Doll Kingdom, where candy meadows and marzipan castles sparkle!\" And in the morning, seven tiny crowns were found under the tree…"},
 	"story_go": {"ru": "В бой!", "kk": "Шайқасқа!", "en": "To battle!"},
 	"finale_marie": {
 		"ru": "Мари: «Мой Щелкунчик — настоящий принц!»",

@@ -152,7 +152,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = 0.5;
 	// glitter: tiny ice crystals catching the light; they shift as the camera moves
-	EMISSION = vec3(0.9, 0.95, 1.0) * glints(p, VIEW, 14.0) * fresh * ao * 1.6 + glow;
+	EMISSION = vec3(0.9, 0.95, 1.0) * glints(p, VIEW, 14.0) * fresh * ao * 0.8 + glow;
 }
 
 void light() {

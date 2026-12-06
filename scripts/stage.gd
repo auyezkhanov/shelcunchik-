@@ -63,8 +63,19 @@ static func dev_off(part: String) -> bool:
 	return OS.get_cmdline_user_args().has("--off-" + part)
 
 
+## Each level looks at its arena from its own angle (cfg "cam") and has its own kind of
+## border (cfg "fence"), so the seven places do not read as one board repainted.
+var cam_offset := CAM_OFFSET
+var cam_fov := CAM_FOV
+var _fence := "cane"
+
+
 func build(cfg: Dictionary, field: SnowField, level_num: int, spawns: Array) -> void:
 	_rng.seed = level_num * 7919
+	var cam: Dictionary = cfg.get("cam", {})
+	cam_offset = cam.get("offset", CAM_OFFSET)
+	cam_fov = cam.get("fov", CAM_FOV)
+	_fence = cfg.get("fence", "cane")
 	var look := look_of(cfg)
 	var we := make_environment(look)
 	if dev_off("sky"):
@@ -83,7 +94,7 @@ func build(cfg: Dictionary, field: SnowField, level_num: int, spawns: Array) -> 
 	if not dev_off("snowfall"):
 		add_child(make_snowfall(Vector3(16, 13, 9), Vector3(30, 1, 22)))
 	camera = Camera3D.new()
-	camera.fov = CAM_FOV
+	camera.fov = cam_fov
 	add_child(camera)
 	camera.make_current()
 	follow(Vector2(640, 420), true)
@@ -99,7 +110,7 @@ func follow(p: Vector2, snap: bool = false) -> void:
 	t.z = clampf(t.z, CAM_BOUNDS.position.y, CAM_BOUNDS.end.y)
 	var k := 1.0 if snap else 1.0 - exp(-CAM_FOLLOW * get_process_delta_time())
 	_cam_target = _cam_target.lerp(t, k)
-	camera.look_at_from_position(_cam_target + CAM_OFFSET, _cam_target)
+	camera.look_at_from_position(_cam_target + cam_offset, _cam_target)
 
 
 func _process(delta: float) -> void:
@@ -122,7 +133,7 @@ func shake(amount: float) -> void:
 func zoom_punch() -> void:
 	var tw := create_tween()
 	tw.tween_property(camera, "fov", ZOOM_PUNCH_FOV, 0.12).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(camera, "fov", CAM_FOV, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(camera, "fov", cam_fov, 0.35).set_trans(Tween.TRANS_SINE)
 
 
 ## Ground ring where a throw will land; hidden when `visible_now` is false.
@@ -424,9 +435,26 @@ func _scenery(kind: String) -> Node3D:
 
 ## A candy-cane fence post turned to face the arena (`yaw` 0 = along the far edge).
 func _place_post(index: int, pos: Vector3, yaw: float) -> void:
-	var post := Kit.cane(index)
+	var post: Node3D
+	match _fence:
+		"none":
+			return
+		"fir":
+			post = _kit_post(Kit.TREES[index % 3], 0.55 + 0.12 * (index % 3))
+		"rock":
+			post = _kit_post(Kit.ROCKS[index % 3], 1.5)
+		"present":
+			post = _kit_post(Kit.PRESENTS[index % 5], 1.3)
+		_:
+			post = Kit.cane(index)
 	post.rotation.y = yaw + 0.001  # non-zero: _place() keeps it instead of randomising
 	_place(post, pos)
+
+
+func _kit_post(model: String, k: float) -> Node3D:
+	var root := Node3D.new()
+	root.add_child(Kit.piece(model, k))
+	return root
 
 
 ## Puts a prop on the valley floor at (pos.x, pos.z); slightly sunk so it sits in the snow.
